@@ -36,6 +36,24 @@ public static class LayoutImageRenderer
     private const float RoomLabelRadiusPx = TileSizePx * 2f / 28f;
     private const float RoomLabelBorderPx = TileSizePx * 2.5f / 28f;
 
+    // Frame around the map: a header band (theme name + seed) above it and an even margin on every
+    // side. The margin is not decoration - doors and walls are centered ON tile boundaries, so on
+    // the map's outer edge half of the bar sticks out past the tile grid (the front door was
+    // getting clipped in half there). MapMarginPx just has to exceed the thickest bar's overhang
+    // (FrontDoorThicknessPx / 2, ~6px).
+    private const float MapMarginPx = 20f;
+    private const float HeaderPx = 72f;
+    private const float FrameBorderPx = 3f;
+    private const float HeaderFontPx = 26f;
+    private const float HeaderLabelFontPx = 16f;
+    private const float HeaderGapPx = 32f;
+    private const float HeaderLabelGapPx = 10f;
+
+    private static readonly SKColor FrameColor = SKColor.Parse("#1b1410");
+    private static readonly SKColor FrameBorderColor = SKColor.Parse("#b8a688");
+    private static readonly SKColor HeaderTextColor = SKColor.Parse("#f1e6d8");
+    private static readonly SKColor HeaderLabelColor = SKColor.Parse("#9a8a76");
+
     private static readonly HashSet<string> PerInstanceRoomTypes = new(StringComparer.Ordinal) { "Dining", "Unassigned" };
     private static readonly SKColor ApplianceBoxColor = SKColor.Parse("#e0793c");
     private static readonly SKColor ApplianceTextColor = SKColor.Parse("#1b1410");
@@ -57,17 +75,31 @@ public static class LayoutImageRenderer
     public static byte[] Render(LayoutResponse layout, string webRootPath, IReadOnlyDictionary<string, SKColor>? colorOverrides = null)
     {
         var bounds = ComputeBounds(layout.Tiles, layout.Appliances);
-        var widthPx = (int)MathF.Round(bounds.Width * TileSizePx);
-        var heightPx = (int)MathF.Round(bounds.Height * TileSizePx);
+        var mapWidthPx = (int)MathF.Round(bounds.Width * TileSizePx);
+        var mapHeightPx = (int)MathF.Round(bounds.Height * TileSizePx);
+        var widthPx = mapWidthPx + (int)(2 * MapMarginPx);
+        var heightPx = mapHeightPx + (int)HeaderPx + (int)MapMarginPx;
 
         using var bitmap = new SKBitmap(widthPx, heightPx);
         using var canvas = new SKCanvas(bitmap);
 
-        // Fills the whole canvas with the hairline color; each tile is then drawn inset, leaving a
+        canvas.Clear(FrameColor);
+        DrawFrame(canvas, widthPx, heightPx, layout.SettingName, layout.Seed);
+
+        // Everything below draws in map-local coordinates (CellOrigin is unchanged), shifted into the
+        // frame's inner area. Nothing is clipped to the map rect, so a door/wall bar overhanging the
+        // edge lands in the margin instead of being cut off.
+        canvas.Save();
+        canvas.Translate(MapMarginPx, HeaderPx);
+
+        // Fills the map area with the hairline color; each tile is then drawn inset, leaving a
         // thin line showing through - replaces the CSS .grid `gap: 1px` + `background` trick, which
         // the image can't reproduce directly (see app.js's renderLayout for why gap had to become 0
         // there once this image is stretched underneath it).
-        canvas.Clear(LayoutColors.PanelBorder);
+        using (var hairlinePaint = new SKPaint { Style = SKPaintStyle.Fill, Color = LayoutColors.PanelBorder })
+        {
+            canvas.DrawRect(SKRect.Create(0, 0, mapWidthPx, mapHeightPx), hairlinePaint);
+        }
 
         var (roomOrderByType, indexByRoomId) = GroupRoomsByInstance(layout.Tiles);
 
@@ -86,10 +118,58 @@ public static class LayoutImageRenderer
         DrawAppliances(canvas, layout.Appliances, bounds, webRootPath);
         DrawWalls(canvas, layout.Tiles, layout.Features, bounds, colorOverrides);
         DrawFeatures(canvas, layout.Features, bounds, colorOverrides);
+        canvas.Restore();
 
         using var image = SKImage.FromBitmap(bitmap);
         using var data = image.Encode(SKEncodedImageFormat.Png, 100);
         return data.ToArray();
+    }
+
+    // Border plus a one-line header: theme (setting) name on the left, seed on the right, so a
+    // shared image is self-describing. Font sizes shrink uniformly if the two would collide on a
+    // narrow map.
+    private static void DrawFrame(SKCanvas canvas, int widthPx, int heightPx, string themeName, string seed)
+    {
+        using var borderPaint = new SKPaint
+        {
+            Style = SKPaintStyle.Stroke,
+            Color = FrameBorderColor,
+            StrokeWidth = FrameBorderPx,
+            IsAntialias = true,
+        };
+        canvas.DrawRect(
+            SKRect.Create(FrameBorderPx / 2f, FrameBorderPx / 2f, widthPx - FrameBorderPx, heightPx - FrameBorderPx),
+            borderPaint);
+
+        var seedText = seed.ToUpperInvariant();
+        using var textPaint = new SKPaint { Color = HeaderTextColor, IsAntialias = true };
+        using var labelPaint = new SKPaint { Color = HeaderLabelColor, IsAntialias = true };
+        using var themeFont = new SKFont { Size = HeaderFontPx, Embolden = true };
+        using var seedFont = new SKFont { Size = HeaderFontPx, Embolden = true };
+        using var labelFont = new SKFont { Size = HeaderLabelFontPx, Embolden = true };
+
+        var available = widthPx - (2 * MapMarginPx);
+        var needed = themeFont.MeasureText(themeName) + HeaderGapPx
+            + labelFont.MeasureText("SEED") + HeaderLabelGapPx + seedFont.MeasureText(seedText);
+        if (needed > available)
+        {
+            var scale = available / needed;
+            themeFont.Size *= scale;
+            seedFont.Size *= scale;
+            labelFont.Size *= scale;
+        }
+
+        // Text band is the header minus the gap above the map; baseline nudge matches the
+        // 0.35 * font-size centering used for the tile badges.
+        var centerY = (HeaderPx - MapMarginPx) / 2f;
+        var rightEdge = widthPx - MapMarginPx;
+        var seedWidth = seedFont.MeasureText(seedText);
+
+        canvas.DrawText(themeName, MapMarginPx, centerY + (themeFont.Size * 0.35f), SKTextAlign.Left, themeFont, textPaint);
+        canvas.DrawText(seedText, rightEdge, centerY + (seedFont.Size * 0.35f), SKTextAlign.Right, seedFont, textPaint);
+        canvas.DrawText(
+            "SEED", rightEdge - seedWidth - HeaderLabelGapPx, centerY + (labelFont.Size * 0.35f),
+            SKTextAlign.Right, labelFont, labelPaint);
     }
 
     // A player override wins if present for `key`; otherwise the caller's normal default.
