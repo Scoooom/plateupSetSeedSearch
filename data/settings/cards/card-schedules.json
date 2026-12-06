@@ -40,5 +40,11 @@
     "displayName": "Romantic",
     "packId": -654728586,
     "startingUnlockId": 1491215862
+  },
+  {
+    "slug": "autumn-rush",
+    "displayName": "Autumn Rush",
+    "packId": 173815062,
+    "startingUnlockId": -794975431
   }
 ]

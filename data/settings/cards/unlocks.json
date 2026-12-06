@@ -1340,7 +1340,8 @@
     "allowedFoodIds": [],
     "requiresIds": [],
     "blockedByIds": [
-      1958825350
+      1958825350,
+      -794975431
     ],
     "heatCardDisplayedNumber": 0,
     "dishType": null,
@@ -1408,7 +1409,8 @@
     "allowedFoodIds": [],
     "requiresIds": [],
     "blockedByIds": [
-      1958825350
+      1958825350,
+      -794975431
     ],
     "heatCardDisplayedNumber": 0,
     "dishType": null,
@@ -2562,7 +2564,8 @@
     "allowedFoodIds": [],
     "requiresIds": [],
     "blockedByIds": [
-      1958825350
+      1958825350,
+      -794975431
     ],
     "heatCardDisplayedNumber": 0,
     "dishType": null,
@@ -5574,5 +5577,25 @@
     "menuPhases": [
       1
     ]
+  },
+  {
+    "id": -794975431,
+    "name": "Autumn Rush",
+    "kind": "UnlockCard",
+    "unlockGroup": 6,
+    "cardType": 6,
+    "isUnlockable": true,
+    "hasSubOptions": false,
+    "optionCard1Id": null,
+    "optionCard2Id": null,
+    "minimumFranchiseTier": 0,
+    "isSpecificFranchiseTier": false,
+    "blocksAllOtherFood": false,
+    "allowedFoodIds": [],
+    "requiresIds": [],
+    "blockedByIds": [],
+    "heatCardDisplayedNumber": 0,
+    "dishType": null,
+    "menuPhases": null
   }
 ]

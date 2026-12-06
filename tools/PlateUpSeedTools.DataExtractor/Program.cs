@@ -56,6 +56,7 @@ Console.WriteLine("Extracting card-draw data (Unlocks, heat ladder, pack graph).
 CardExtractor.ExtractUnlocks(resolver, assetsRoot, outputRoot);
 CardExtractor.ExtractHeatLevels(resolver, assetsRoot, outputRoot);
 CardExtractor.WritePacksFile(resolver, assetsRoot, outputRoot);
+PlateUpSeedTools.DataExtractor.ModDefinedData.Apply(outputRoot);
 
 Console.WriteLine("Extracting shop/appliance purchase data...");
 ApplianceExtractor.ExtractShopAppliances(resolver, assetsRoot, outputRoot);

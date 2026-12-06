@@ -472,5 +472,52 @@
       "ignoreBlocksOtherFood": false,
       "ignoreFilterByHasMain": false
     }
+  },
+  "1530960941": {
+    "name": "Autumn Rush Daily Dishes",
+    "type": "modular",
+    "selector": {
+      "kind": "groupChoice",
+      "group1": 1,
+      "group2": 1
+    },
+    "condition": {
+      "kind": "regular",
+      "dayInterval": 1,
+      "dayOffset": 0,
+      "dayMin": 1,
+      "dayMax": -1,
+      "tierRequired": -1
+    },
+    "sorterPriority": {
+      "probability": 0.5,
+      "prioritiseRequirements": false,
+      "groups": [
+        6
+      ],
+      "dishTypes": [
+        1,
+        2
+      ]
+    },
+    "filter": {
+      "ignoreUnlockability": false,
+      "ignoreFranchiseTier": false,
+      "ignoreDuplicateFilter": false,
+      "ignoreRequirements": false,
+      "allowBaseDishes": true,
+      "ignoreBlocksOtherFood": false,
+      "ignoreFilterByHasMain": false
+    }
+  },
+  "173815062": {
+    "name": "Autumn Rush Pack",
+    "type": "composite",
+    "subPackIds": [
+      1355831133,
+      786043106,
+      1530960941,
+      1659224512
+    ]
   }
 }
