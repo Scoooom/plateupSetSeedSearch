@@ -21,6 +21,7 @@ public sealed class GameDataRepository
     private readonly Dictionary<int, ShopApplianceData> _shopAppliancesById;
     private readonly List<ShopApplianceData> _shopAppliancesInGameDataOrder;
     private readonly ConcurrentDictionary<string, LayoutProfileInfo> _layoutProfileCache = new();
+    private readonly ConcurrentDictionary<string, IReadOnlyList<LayoutCandidate>> _layoutCandidateCache = new();
 
     public GameDataRepository(string dataRoot)
     {
@@ -105,6 +106,43 @@ public sealed class GameDataRepository
         }, JsonOptions);
     }
 
+    /// <summary>
+    /// Every layout profile a run in this setting can use, with its graph and profile loaded and
+    /// cached - one entry for a ForceLayoutId setting, otherwise the distinct members of the shared
+    /// pool (LayoutSeed.DistinctPoolLayoutIds). Built for the layout-match search's hot loop, which
+    /// can't afford ResolveLayout's per-call disk read + JSON parse. Graphs/profiles are immutable
+    /// and graph execution keeps all per-run state local, so entries are safe to share across threads.
+    /// </summary>
+    public IReadOnlyList<LayoutCandidate> GetLayoutCandidates(string settingSlug)
+    {
+        var setting = GetSetting(settingSlug);
+        return _layoutCandidateCache.GetOrAdd(settingSlug, _ =>
+        {
+            if (setting.ForceLayoutId is { } forced)
+            {
+                return [LoadCandidate(forced, Path.Combine(_root, settingSlug))];
+            }
+
+            return LayoutSeed.DistinctPoolLayoutIds
+                .Select(id => LoadCandidate(id, Path.Combine(_root, "_shared-layouts", id.ToString())))
+                .ToList();
+        });
+    }
+
+    private static LayoutCandidate LoadCandidate(int profileId, string dir)
+    {
+        var graphData = JsonSerializer.Deserialize<LayoutGraphData>(File.ReadAllText(Path.Combine(dir, "graph.json")), JsonOptions)!;
+        var profileData = JsonSerializer.Deserialize<LayoutProfileData>(File.ReadAllText(Path.Combine(dir, "profile.json")), JsonOptions)!;
+        var profile = new LayoutProfileInfo
+        {
+            TableApplianceId = profileData.TableApplianceId,
+            CounterApplianceId = profileData.CounterApplianceId,
+            MaximumTables = profileData.MaximumTables,
+            RequiredApplianceIds = profileData.RequiredApplianceIds,
+        };
+        return new LayoutCandidate(profileId, profile, LayoutGraphFactory.Create(graphData));
+    }
+
     private string ResolveLayoutDirectory(string settingSlug, Seed seed)
     {
         var setting = GetSetting(settingSlug);
@@ -179,3 +217,6 @@ public sealed class GameDataRepository
 
     public bool TryGetShopAppliance(int id, out ShopApplianceData appliance) => _shopAppliancesById.TryGetValue(id, out appliance!);
 }
+
+/// <summary>One layout profile a setting can use, fully loaded - see GameDataRepository.GetLayoutCandidates.</summary>
+public sealed record LayoutCandidate(int ProfileId, LayoutProfileInfo Profile, LayoutGraphDefinition Graph);

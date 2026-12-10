@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Layout Finder — PlateUp Seed Tools</title>
+  <link rel="stylesheet" href="/css/theme.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="brand" href="/">PlateUp <span class="accent">Seed</span> Tools</a>
+      <button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="main-nav">
+        <span class="sr-only">Menu</span>
+        <span class="nav-toggle-bar"></span>
+        <span class="nav-toggle-bar"></span>
+        <span class="nav-toggle-bar"></span>
+      </button>
+      <nav class="main-nav" id="main-nav">
+        <a href="/">Home</a>
+        <a href="/preview">Seed Previewer</a>
+        <a href="/search">Seed Search</a>
+        <a href="/explorer">Seed Explorer</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-intro">
+      <h1>Layout Finder <span class="dev-badge">DEV</span></h1>
+      <p class="subtitle">Got a layout you like whose seed stopped working after a game update? Upload a screenshot of its HQ blueprint (or draw it), fix anything that was misread, and find seeds that make it today.</p>
+    </div>
+
+    <section class="controls lf-step">
+      <label class="field">
+        <span>Restaurant setting</span>
+        <select id="lf-setting"></select>
+      </label>
+      <label class="field">
+        <span>Blueprint screenshot</span>
+        <input id="lf-file" type="file" accept="image/*" />
+      </label>
+      <span class="field-note lf-or">or paste an image (Ctrl+V), or</span>
+      <label class="field">
+        <span>Start from a blank grid</span>
+        <select id="lf-blank-size"></select>
+      </label>
+      <button type="button" id="lf-blank" class="link-button">Blank grid</button>
+    </section>
+
+    <p id="lf-status" class="status" role="status" aria-live="polite"></p>
+    <ul id="lf-warnings" class="lf-warnings" hidden></ul>
+
+    <section id="lf-editor-section" class="lf-editor-section" hidden>
+      <div class="lf-editor-toolbar">
+        <div class="lf-view-toggle" role="group" aria-label="Editor view">
+          <button type="button" class="link-button" data-view="photo" id="lf-view-photo">Over screenshot</button>
+          <button type="button" class="link-button" data-view="flat" id="lf-view-flat">Flat grid</button>
+        </div>
+        <span id="lf-size-label" class="lf-size-label"></span>
+        <label class="field lf-inline-field" id="lf-reread-field">
+          <span>Wrong size? Re-read as</span>
+          <select id="lf-reread-size"></select>
+        </label>
+      </div>
+
+      <div class="lf-editor-wrap">
+        <svg id="lf-editor" class="lf-editor" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+
+      <div class="lf-legend">
+        <span><i class="lf-key lf-key-wall"></i>Wall</span>
+        <span><i class="lf-key lf-key-door"></i>Door</span>
+        <span><i class="lf-key lf-key-hatch"></i>Hatch</span>
+        <span><i class="lf-key lf-key-front"></i>Front door</span>
+        <span><i class="lf-key lf-key-unknown"></i>Unknown (ignored)</span>
+        <span><i class="lf-key lf-key-open"></i>Open</span>
+      </div>
+      <p class="field-note">Click a boundary to cycle it: open → wall → door → hatch → unknown. Outline: wall → front door → unknown. Click a tile to set its room: any → kitchen → dining → other → no tile. Mark anything you can't see as unknown - the search ignores it.</p>
+
+      <div class="controls lf-search-controls">
+        <label class="radio-option"><input type="checkbox" id="lf-stop-exact" checked /> Stop at the first exact match</label>
+        <label class="field lf-inline-field">
+          <span>Give up after (minutes)</span>
+          <input id="lf-minutes" type="number" min="1" max="30" value="10" />
+        </label>
+        <button type="submit" id="lf-search">Find seeds</button>
+        <button type="button" id="lf-stop" class="link-button" hidden>Stop</button>
+      </div>
+      <p id="lf-progress" class="status"></p>
+    </section>
+
+    <section id="lf-results-section" hidden>
+      <h2 class="lf-results-title">Closest layouts found</h2>
+      <p class="field-note">Score 0 = identical to your drawing. Each boundary that differs costs 2 (shown in red), a wrong room type costs 1.</p>
+      <div id="lf-results" class="lf-results"></div>
+    </section>
+  </main>
+
+  <script src="/js/nav.js"></script>
+  <script src="/js/shared.js"></script>
+  <script src="/js/layout-finder.js"></script>
+</body>
+</html>
