@@ -22,6 +22,8 @@ var dataRoot = builder.Configuration["DataRoot"] ?? Path.Combine(AppContext.Base
 builder.Services.AddSingleton(new GameDataRepository(dataRoot));
 builder.Services.AddSingleton<SearchJobManager>();
 builder.Services.AddHostedService<SearchJobHeartbeatMonitor>();
+builder.Services.AddSingleton<LayoutFinderJobManager>();
+builder.Services.AddHostedService<LayoutFinderSweeper>();
 
 var app = builder.Build();
 
@@ -33,6 +35,7 @@ app.MapLayoutEndpoints();
 app.MapSearchEndpoints();
 app.MapExplorerEndpoints();
 app.MapPushEndpoints();
+app.MapLayoutFinderEndpoints(); // DEV only - see DevMode
 
 // Clean-URL routing for the previewer: /preview, /preview/{setting}, and /preview/{setting}/{seed}
 // all serve the same static preview.html - it reads setting/seed out of the path client-side (see

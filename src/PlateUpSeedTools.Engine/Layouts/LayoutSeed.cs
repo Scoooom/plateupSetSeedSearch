@@ -22,6 +22,9 @@ public static class LayoutSeed
         -2045800810, -80202533, 557943155, 154938708,
     ];
 
+    /// <summary>The distinct profile IDs in <see cref="FixedRunLayoutIds"/> (the pool has duplicates - see its doc comment).</summary>
+    public static IReadOnlyList<int> DistinctPoolLayoutIds { get; } = FixedRunLayoutIds.Distinct().ToArray();
+
     /// <summary>Real in-game display name for each of the 5 distinct layouts in <see cref="FixedRunLayoutIds"/>.</summary>
     public enum LayoutSize { Basic, Diner, Medium, Huge, Extended }
 

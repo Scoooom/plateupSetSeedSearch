@@ -2,6 +2,19 @@
 // each page's own markup (they're genuinely different pages, not one SPA shell) so this only
 // handles opening/closing the collapsed menu.
 (function () {
+  // DEV-only link (Layout Finder). The real gate is server-side (DevMode.cs) - this only decides
+  // whether to show the link, from the same hand-made cookie.
+  const devNav = document.getElementById("main-nav");
+  if (devNav && document.cookie.split(";").some((c) => c.trim() === "scooomDev=cuddle")) {
+    const link = document.createElement("a");
+    link.href = "/layout-finder";
+    link.textContent = "Layout Finder";
+    if (location.pathname.startsWith("/layout-finder")) {
+      link.className = "active";
+    }
+    devNav.appendChild(link);
+  }
+
   const toggle = document.getElementById("nav-toggle");
   const nav = document.getElementById("main-nav");
   if (!toggle || !nav) {
