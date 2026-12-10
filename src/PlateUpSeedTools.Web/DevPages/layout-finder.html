@@ -29,55 +29,49 @@
   <main>
     <div class="page-intro">
       <h1>Layout Finder <span class="dev-badge">DEV</span></h1>
-      <p class="subtitle">Got a layout you like whose seed stopped working after a game update? Upload a screenshot of its HQ blueprint (or draw it), fix anything that was misread, and find seeds that make it today.</p>
+      <p class="subtitle">Draw a layout you like - say one whose seed stopped working after a game update - and find seeds that make it (or the closest thing) today.</p>
     </div>
 
-    <section class="controls lf-step">
+    <section class="controls">
       <label class="field">
         <span>Restaurant setting</span>
         <select id="lf-setting"></select>
       </label>
       <label class="field">
-        <span>Blueprint screenshot</span>
-        <input id="lf-file" type="file" accept="image/*" />
+        <span>Layout size</span>
+        <select id="lf-size"></select>
       </label>
-      <span class="field-note lf-or">or paste an image (Ctrl+V), or</span>
-      <label class="field">
-        <span>Start from a blank grid</span>
-        <select id="lf-blank-size"></select>
-      </label>
-      <button type="button" id="lf-blank" class="link-button">Blank grid</button>
+      <button type="button" id="lf-new" class="link-button">New blank grid</button>
     </section>
 
     <p id="lf-status" class="status" role="status" aria-live="polite"></p>
-    <ul id="lf-warnings" class="lf-warnings" hidden></ul>
 
     <section id="lf-editor-section" class="lf-editor-section" hidden>
-      <div class="lf-editor-toolbar">
-        <div class="lf-view-toggle" role="group" aria-label="Editor view">
-          <button type="button" class="link-button" data-view="photo" id="lf-view-photo">Over screenshot</button>
-          <button type="button" class="link-button" data-view="flat" id="lf-view-flat">Flat grid</button>
+      <div class="lf-toolbar" role="toolbar" aria-label="Drawing tools">
+        <div class="lf-tool-group">
+          <button type="button" class="lf-tool" data-tool="wall" title="Wall (W)"><i class="lf-key lf-key-wall"></i>Wall <kbd>W</kbd></button>
+          <button type="button" class="lf-tool" data-tool="door" title="Door (D)"><i class="lf-key lf-key-door"></i>Door <kbd>D</kbd></button>
+          <button type="button" class="lf-tool" data-tool="hatch" title="Hatch (H)"><i class="lf-key lf-key-hatch"></i>Hatch <kbd>H</kbd></button>
+          <button type="button" class="lf-tool" data-tool="front" title="Front door (F)"><i class="lf-key lf-key-front"></i>Front door <kbd>F</kbd></button>
+          <button type="button" class="lf-tool" data-tool="erase" title="Erase (E)">Erase <kbd>E</kbd></button>
         </div>
-        <span id="lf-size-label" class="lf-size-label"></span>
-        <label class="field lf-inline-field" id="lf-reread-field">
-          <span>Wrong size? Re-read as</span>
-          <select id="lf-reread-size"></select>
-        </label>
+        <div class="lf-tool-group">
+          <button type="button" class="lf-tool" data-tool="kitchen" title="Fill a room as kitchen (1)"><i class="lf-swatch lf-tile-kitchen"></i>Kitchen <kbd>1</kbd></button>
+          <button type="button" class="lf-tool" data-tool="dining" title="Fill a room as dining (2)"><i class="lf-swatch lf-tile-dining"></i>Dining <kbd>2</kbd></button>
+          <button type="button" class="lf-tool" data-tool="other" title="Fill a room as another room (3)"><i class="lf-swatch lf-tile-other"></i>Other <kbd>3</kbd></button>
+          <button type="button" class="lf-tool" data-tool="anytype" title="Room type doesn't matter (0)">Any type <kbd>0</kbd></button>
+        </div>
+        <div class="lf-tool-group">
+          <button type="button" class="link-button" id="lf-undo" title="Undo (Ctrl+Z)">Undo</button>
+          <button type="button" class="link-button" id="lf-redo" title="Redo (Ctrl+Y)">Redo</button>
+        </div>
       </div>
 
       <div class="lf-editor-wrap">
         <svg id="lf-editor" class="lf-editor" xmlns="http://www.w3.org/2000/svg"></svg>
       </div>
-
-      <div class="lf-legend">
-        <span><i class="lf-key lf-key-wall"></i>Wall</span>
-        <span><i class="lf-key lf-key-door"></i>Door</span>
-        <span><i class="lf-key lf-key-hatch"></i>Hatch</span>
-        <span><i class="lf-key lf-key-front"></i>Front door</span>
-        <span><i class="lf-key lf-key-unknown"></i>Unknown (ignored)</span>
-        <span><i class="lf-key lf-key-open"></i>Open</span>
-      </div>
-      <p class="field-note">Click a boundary to cycle it: open → wall → door → hatch → unknown. Outline: wall → front door → unknown. Click a tile to set its room: any → kitchen → dining → other → no tile. Mark anything you can't see as unknown - the search ignores it.</p>
+      <p class="field-note">Drag along the grid lines to draw walls, doors and hatches. The front door goes on the outline (only one). Room tools fill a whole walled-off room in one click - setting room types is optional; leave them out if you don't care. Each enclosed room gets its own shade, so you can see what's walled off.</p>
+      <ul id="lf-problems" class="lf-warnings" hidden></ul>
 
       <div class="controls lf-search-controls">
         <label class="radio-option"><input type="checkbox" id="lf-stop-exact" checked /> Stop at the first exact match</label>
@@ -93,7 +87,7 @@
 
     <section id="lf-results-section" hidden>
       <h2 class="lf-results-title">Closest layouts found</h2>
-      <p class="field-note">Score 0 = identical to your drawing. Each boundary that differs costs 2 (shown in red), a wrong room type costs 1.</p>
+      <p class="field-note">Score 0 = same rooms, doors and hatches as your drawing. Lower is closer: each tile that ends up in a different room costs 2, a door/hatch one tile off costs 1, a missing or extra one costs 3, and a wrong room type (where you set one) costs 1. Boundaries that differ are shown in red.</p>
       <div id="lf-results" class="lf-results"></div>
     </section>
   </main>

@@ -240,11 +240,120 @@ public sealed class LayoutShape
         return [this, r90, r180, r180.Rotate90()];
     }
 
+    // ---- comparison ---------------------------------------------------------------------------
+
+    /// <summary>Cost of one tile that lands in a different room than in the target.</summary>
+    public const int WrongRoomTileCost = 2;
+
+    /// <summary>Cost of a door/hatch/front door one tile away from where the target has it.</summary>
+    public const int NearbyFeatureCost = 1;
+
+    /// <summary>Cost of a door/hatch/front door the other layout doesn't have anywhere near (each side counts).</summary>
+    public const int MissingFeatureCost = 3;
+
+    /// <summary>Cost of a tile that exists in one layout and not the other.</summary>
+    public const int TilePresenceCost = 4;
+
+    /// <summary>Cost of a tile whose room type differs (only where the target specifies one).</summary>
+    public const int RoomTypeCost = 1;
+
+    private readonly record struct FeatureAt(bool Horizontal, int Line, int Along, byte Type);
+
+    private sealed record Analysis(int[] RoomOf, int RoomCount, FeatureAt[] Features);
+
+    // A reference (not a struct) so the lazy cache is safe when one target is compared from many
+    // threads at once: worst case two threads compute it, and assigning a reference is atomic.
+    private Analysis? _analysis;
+
+    /// <summary>
+    /// Rooms (tiles joined through open boundaries; a door, hatch or wall separates rooms) and the
+    /// list of doors/hatches/front doors. Cached - a shape isn't modified after it's compared.
+    /// </summary>
+    private Analysis Analyse()
+    {
+        if (_analysis is { } cached)
+        {
+            return cached;
+        }
+
+        var roomOf = new int[Cols * Rows];
+        Array.Fill(roomOf, -1);
+        var rooms = 0;
+        var stack = new Stack<int>();
+        for (var start = 0; start < roomOf.Length; start++)
+        {
+            if (Tiles[start] == TileAbsent || roomOf[start] >= 0)
+            {
+                continue;
+            }
+
+            roomOf[start] = rooms;
+            stack.Push(start);
+            while (stack.Count > 0)
+            {
+                var i = stack.Pop();
+                int c = i % Cols, r = i / Cols;
+                if (c > 0 && Joins(Left(c, r))) Visit(i - 1);
+                if (c < Cols - 1 && Joins(Right(c, r))) Visit(i + 1);
+                if (r > 0 && Joins(Top(c, r))) Visit(i - Cols);
+                if (r < Rows - 1 && Joins(Bottom(c, r))) Visit(i + Cols);
+            }
+
+            rooms++;
+        }
+
+        var features = new List<FeatureAt>();
+        for (var r = 0; r <= Rows; r++)
+        {
+            for (var c = 0; c < Cols; c++)
+            {
+                var e = HEdges[r * Cols + c];
+                if (e is EdgeDoor or EdgeHatch or EdgeFrontDoor)
+                {
+                    features.Add(new FeatureAt(true, r, c, e));
+                }
+            }
+        }
+
+        for (var r = 0; r < Rows; r++)
+        {
+            for (var c = 0; c <= Cols; c++)
+            {
+                var e = VEdges[r * (Cols + 1) + c];
+                if (e is EdgeDoor or EdgeHatch or EdgeFrontDoor)
+                {
+                    features.Add(new FeatureAt(false, c, r, e));
+                }
+            }
+        }
+
+        var result = new Analysis(roomOf, rooms, features.ToArray());
+        _analysis = result;
+        return result;
+
+        // Unknown counts as open here: it doesn't split a room.
+        static bool Joins(byte e) => e is EdgeOpen or EdgeUnknown;
+
+        void Visit(int j)
+        {
+            if (Tiles[j] != TileAbsent && roomOf[j] < 0)
+            {
+                roomOf[j] = rooms;
+                stack.Push(j);
+            }
+        }
+    }
+
     /// <summary>
     /// How different <paramref name="candidate"/> is from this shape (treated as the target), or
-    /// null when the grids aren't the same size. 0 = identical in every specified detail. Each
-    /// mismatched boundary costs 2, a tile present in one but not the other costs 4, a wrong room
-    /// type costs 1. Target edges/types marked unknown are skipped.
+    /// null when the grids aren't the same size. 0 = same rooms, same doors/hatches/front door,
+    /// same room types where the target gives them. Measured the way a player would judge it:
+    ///  - rooms: pair each target room with the candidate room it overlaps most; every tile left
+    ///    in the "wrong" room costs <see cref="WrongRoomTileCost"/>. A wall one tile out of place
+    ///    costs one strip of tiles; a missing or extra wall costs the whole smaller room.
+    ///  - doors/hatches/front door: same place free, one tile off <see cref="NearbyFeatureCost"/>,
+    ///    otherwise <see cref="MissingFeatureCost"/> for each one only one layout has.
+    ///  - room types (only where the target sets one): <see cref="RoomTypeCost"/> per tile.
     /// </summary>
     public int? Distance(LayoutShape candidate, int giveUpAbove = int.MaxValue)
     {
@@ -253,50 +362,114 @@ public sealed class LayoutShape
             return null;
         }
 
+        var (targetRoomOf, targetRooms, targetFeatures) = Analyse();
+        var (candRoomOf, candRooms, candFeatures) = candidate.Analyse();
+
         var total = 0;
-        for (var i = 0; i < HEdges.Length; i++)
-        {
-            var t = HEdges[i];
-            if (t != EdgeUnknown && t != candidate.HEdges[i])
-            {
-                total += 2;
-            }
-        }
-
-        if (total > giveUpAbove)
-        {
-            return total;
-        }
-
-        for (var i = 0; i < VEdges.Length; i++)
-        {
-            var t = VEdges[i];
-            if (t != EdgeUnknown && t != candidate.VEdges[i])
-            {
-                total += 2;
-            }
-        }
-
-        if (total > giveUpAbove)
-        {
-            return total;
-        }
-
+        var overlap = new int[targetRooms * candRooms];
+        var bothPresent = 0;
         for (var i = 0; i < Tiles.Length; i++)
         {
             var t = Tiles[i];
             var cand = candidate.Tiles[i];
             if ((t == TileAbsent) != (cand == TileAbsent))
             {
-                total += 4;
+                total += TilePresenceCost;
+                continue;
             }
-            else if (t != TileAbsent && t != TileUnknownType && t != cand)
+
+            if (t == TileAbsent)
             {
-                total += 1;
+                continue;
+            }
+
+            bothPresent++;
+            overlap[targetRoomOf[i] * candRooms + candRoomOf[i]]++;
+            if (t != TileUnknownType && t != cand)
+            {
+                total += RoomTypeCost;
             }
         }
 
+        // Greedy largest-overlap pairing - rooms are few and overlaps are usually lopsided, so this
+        // matches what an optimal assignment would give in practice.
+        var pairs = new List<(int Count, int T, int C)>();
+        for (var tr = 0; tr < targetRooms; tr++)
+        {
+            for (var cr = 0; cr < candRooms; cr++)
+            {
+                var n = overlap[tr * candRooms + cr];
+                if (n > 0)
+                {
+                    pairs.Add((n, tr, cr));
+                }
+            }
+        }
+
+        pairs.Sort((a, b) => b.Count.CompareTo(a.Count));
+        var usedT = new bool[targetRooms];
+        var usedC = new bool[candRooms];
+        var matched = 0;
+        foreach (var (count, tr, cr) in pairs)
+        {
+            if (!usedT[tr] && !usedC[cr])
+            {
+                usedT[tr] = true;
+                usedC[cr] = true;
+                matched += count;
+            }
+        }
+
+        total += (bothPresent - matched) * WrongRoomTileCost;
+        if (total > giveUpAbove)
+        {
+            return total;
+        }
+
+        total += FeatureCost(targetFeatures, candFeatures);
         return total;
+    }
+
+    private static int FeatureCost(FeatureAt[] target, FeatureAt[] candidate)
+    {
+        var usedT = new bool[target.Length];
+        var usedC = new bool[candidate.Length];
+        var cost = 0;
+
+        // Exact positions first, then one tile off (along the same wall, or the same spot on a
+        // wall shifted by one), so a nearby match never steals an exact one.
+        foreach (var maxOffset in new[] { 0, 1 })
+        {
+            for (var i = 0; i < target.Length; i++)
+            {
+                if (usedT[i])
+                {
+                    continue;
+                }
+
+                for (var j = 0; j < candidate.Length; j++)
+                {
+                    if (usedC[j])
+                    {
+                        continue;
+                    }
+
+                    var a = target[i];
+                    var b = candidate[j];
+                    if (a.Type == b.Type && a.Horizontal == b.Horizontal
+                        && Math.Abs(a.Line - b.Line) + Math.Abs(a.Along - b.Along) == maxOffset)
+                    {
+                        usedT[i] = true;
+                        usedC[j] = true;
+                        cost += maxOffset == 0 ? 0 : NearbyFeatureCost;
+                        break;
+                    }
+                }
+            }
+        }
+
+        cost += (usedT.Count(u => !u) + usedC.Count(u => !u)) * MissingFeatureCost;
+        return cost;
     }
 
     /// <summary>A string identifying this exact shape (same string = same layout as drawn on a blueprint).</summary>

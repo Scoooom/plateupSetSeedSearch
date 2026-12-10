@@ -1,35 +1,31 @@
 // Layout Finder (DEV only - the page and its API are gated server-side by the scooomDev cookie,
-// see DevMode.cs). Upload/paste an HQ blueprint screenshot -> the server reads a draft layout ->
-// the user corrects it here -> the server brute-forces current seeds for the closest layouts.
+// see DevMode.cs). The user draws a layout on a grid; the server brute-forces current seeds for
+// the layouts closest to it.
 //
 // Layout model (same as Engine/LayoutMatching/LayoutShape.cs): cols x rows grid, row 0 at the top.
-//   tiles[r*cols+c]        0 none, 1 other room, 2 kitchen, 3 dining, 255 unknown type
+//   tiles[r*cols+c]        0 none, 1 other room, 2 kitchen, 3 dining, 255 any type
 //   hEdges[r*cols+c]       boundary on the TOP of tile (c,r); r = 0..rows
 //   vEdges[r*(cols+1)+c]   boundary on the LEFT of tile (c,r); c = 0..cols
-//   edge values            0 open, 1 wall, 2 door, 3 hatch, 4 front door, 255 unknown
+//   edge values            0 open, 1 wall, 2 door, 3 hatch, 4 front door
 (function () {
   const EDGE = { open: 0, wall: 1, door: 2, hatch: 3, front: 4, unknown: 255 };
-  const TILE = { none: 0, other: 1, kitchen: 2, dining: 3, unknown: 255 };
-  const INNER_CYCLE = [EDGE.open, EDGE.wall, EDGE.door, EDGE.hatch, EDGE.unknown];
-  const OUTER_CYCLE = [EDGE.wall, EDGE.front, EDGE.unknown];
-  const TILE_CYCLE = [TILE.unknown, TILE.kitchen, TILE.dining, TILE.other, TILE.none];
+  const TILE = { none: 0, other: 1, kitchen: 2, dining: 3, any: 255 };
   const EDGE_CLASS = { 0: "open", 1: "wall", 2: "door", 3: "hatch", 4: "front", 255: "unknown" };
   const TILE_CLASS = { 0: "none", 1: "other", 2: "kitchen", 3: "dining", 255: "unknown" };
+  const TOOL_KEYS = { w: "wall", d: "door", h: "hatch", f: "front", e: "erase", 1: "kitchen", 2: "dining", 3: "other", 0: "anytype" };
+  const ROOM_TOOLS = { kitchen: TILE.kitchen, dining: TILE.dining, other: TILE.other, anytype: TILE.any };
   const SVG_NS = "http://www.w3.org/2000/svg";
+  const CELL = 32;
+  const PAD = 12;
+  const DRAFT_KEY = "layoutFinderDraft";
 
   const el = (id) => document.getElementById(id);
   const settingSelect = el("lf-setting");
-  const fileInput = el("lf-file");
-  const blankSizeSelect = el("lf-blank-size");
+  const sizeSelect = el("lf-size");
   const statusEl = el("lf-status");
-  const warningsEl = el("lf-warnings");
   const editorSection = el("lf-editor-section");
   const editorSvg = el("lf-editor");
-  const sizeLabel = el("lf-size-label");
-  const rereadField = el("lf-reread-field");
-  const rereadSelect = el("lf-reread-size");
-  const viewPhotoBtn = el("lf-view-photo");
-  const viewFlatBtn = el("lf-view-flat");
+  const problemsEl = el("lf-problems");
   const searchBtn = el("lf-search");
   const stopBtn = el("lf-stop");
   const progressEl = el("lf-progress");
@@ -38,136 +34,153 @@
 
   const state = {
     shape: null,
-    photo: null, // { url, width, height, corners, file }
-    view: "flat",
+    tool: "wall",
     sizes: [],
+    undo: [],
+    redo: [],
+    stroke: null, // { changed } while the pointer is down
     jobId: null,
     pollTimer: null,
+    searchedShape: null,
   };
+
+  // ---- custom colors --------------------------------------------------------------------------
+
+  // Uses the player's custom colors from the Seed Previewer's "Customize colors" panel (same
+  // localStorage key - COLOR_OVERRIDES_STORAGE_KEY from shared.js). Only colors they actually
+  // changed apply; anything not overridden keeps this page's own defaults, which are picked to
+  // keep walls/doors/hatches easy to tell apart while drawing. Per-instance keys ("dining:1")
+  // don't apply here - the builder has one color per room type.
+  const COLOR_VARS = {
+    kitchen: "--room-kitchen",
+    dining: "--room-dining",
+    unassigned: "--room-unassigned", // the builder's "Other" rooms
+    wall: "--lf-wall",
+    door: "--lf-door",
+    hatch: "--lf-hatch",
+    frontdoor: "--lf-front",
+  };
+
+  function applyCustomColors() {
+    let overrides = {};
+    try {
+      overrides = JSON.parse(localStorage.getItem(COLOR_OVERRIDES_STORAGE_KEY) ?? "{}") ?? {};
+    } catch {
+      // storage unavailable - defaults
+    }
+    const rootStyle = document.documentElement.style;
+    for (const [key, cssVar] of Object.entries(COLOR_VARS)) {
+      const value = overrides[key];
+      if (typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value)) {
+        rootStyle.setProperty(cssVar, value);
+      } else {
+        rootStyle.removeProperty(cssVar);
+      }
+    }
+  }
+
+  applyCustomColors();
+  // Colors changed in the previewer in another tab show up here without a reload.
+  window.addEventListener("storage", (event) => {
+    if (event.key === COLOR_OVERRIDES_STORAGE_KEY) {
+      applyCustomColors();
+    }
+  });
 
   // ---- setup ----------------------------------------------------------------------------------
 
   async function init() {
     const settings = await fetchSettings();
-    populateSettingSelect(settingSelect, settings, "normal");
+    const draft = loadDraft();
+    populateSettingSelect(settingSelect, settings, draft?.setting ?? "normal");
     await loadSizes();
-    settingSelect.addEventListener("change", loadSizes);
-    fileInput.addEventListener("change", () => {
-      if (fileInput.files && fileInput.files[0]) {
-        recognize(fileInput.files[0]);
+    if (draft?.shape && state.sizes.some((s) => fits(s, draft.shape))) {
+      state.shape = draft.shape;
+      sizeSelect.value = sizeKeyFor(draft.shape);
+    } else {
+      newGrid();
+    }
+
+    settingSelect.addEventListener("change", async () => {
+      await loadSizes();
+      if (!state.sizes.some((s) => fits(s, state.shape))) {
+        newGrid();
       }
+      saveDraft();
     });
-    document.addEventListener("paste", (event) => {
-      const item = [...(event.clipboardData?.items ?? [])].find((i) => i.type.startsWith("image/"));
-      if (item) {
-        recognize(item.getAsFile());
-      }
-    });
-    el("lf-blank").addEventListener("click", startBlank);
-    viewPhotoBtn.addEventListener("click", () => setView("photo"));
-    viewFlatBtn.addEventListener("click", () => setView("flat"));
-    rereadSelect.addEventListener("change", () => {
-      if (rereadSelect.value && state.photo) {
-        const [cols, rows] = rereadSelect.value.split("x").map(Number);
-        recognize(state.photo.file, { cols, rows });
-      }
-    });
+    sizeSelect.addEventListener("change", () => confirmReplace() && newGrid());
+    el("lf-new").addEventListener("click", () => confirmReplace() && newGrid());
+    document.querySelectorAll(".lf-tool").forEach((b) => b.addEventListener("click", () => setTool(b.dataset.tool)));
+    el("lf-undo").addEventListener("click", undo);
+    el("lf-redo").addEventListener("click", redo);
+    document.addEventListener("keydown", onKey);
+
+    editorSvg.addEventListener("pointerdown", onPointerDown);
+    editorSvg.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", endStroke);
+    window.addEventListener("pointercancel", endStroke);
+
     searchBtn.addEventListener("click", startSearch);
     stopBtn.addEventListener("click", stopSearch);
+    setTool("wall");
+    render();
   }
 
   async function loadSizes() {
     const response = await fetch(`/api/dev/layout-finder/sizes?setting=${encodeURIComponent(settingSelect.value)}`);
     state.sizes = response.ok ? await response.json() : [];
-    blankSizeSelect.innerHTML = "";
+    const previous = sizeSelect.value;
+    sizeSelect.innerHTML = "";
     for (const size of state.sizes) {
-      blankSizeSelect.appendChild(option(`${size.cols}x${size.rows}`, `${size.name} — ${size.cols}×${size.rows}`));
+      const o = document.createElement("option");
+      o.value = `${size.cols}x${size.rows}`;
+      o.textContent = `${size.name} — ${size.cols}×${size.rows}`;
+      sizeSelect.appendChild(o);
+    }
+    if ([...sizeSelect.options].some((o) => o.value === previous)) {
+      sizeSelect.value = previous;
     }
   }
 
-  function option(value, text) {
-    const o = document.createElement("option");
-    o.value = value;
-    o.textContent = text;
-    return o;
+  // Search tries every rotation, so a 9x13 drawing of a 13x9 layout is fine.
+  function fits(size, shape) {
+    return !!shape && ((size.cols === shape.cols && size.rows === shape.rows) || (size.cols === shape.rows && size.rows === shape.cols));
   }
 
-  function setStatus(text, isError = false) {
-    statusEl.textContent = text;
-    statusEl.classList.toggle("error", isError);
+  function sizeKeyFor(shape) {
+    const size = state.sizes.find((s) => fits(s, shape));
+    return size ? `${size.cols}x${size.rows}` : sizeSelect.value;
   }
 
-  function setWarnings(list) {
-    warningsEl.innerHTML = "";
-    for (const w of list ?? []) {
-      const li = document.createElement("li");
-      li.textContent = w;
-      warningsEl.appendChild(li);
+  function isEmpty(shape) {
+    if (!shape) {
+      return true;
     }
-    warningsEl.hidden = !list || list.length === 0;
+    const blank = blankShape(shape.cols, shape.rows);
+    return JSON.stringify(blank) === JSON.stringify(shape);
   }
 
-  // ---- getting a layout -----------------------------------------------------------------------
-
-  async function recognize(file, forcedSize) {
-    if (!file) {
-      return;
-    }
-    setStatus("Reading the blueprint…");
-    const form = new FormData();
-    form.append("image", file);
-    form.append("setting", settingSelect.value);
-    if (forcedSize) {
-      form.append("cols", forcedSize.cols);
-      form.append("rows", forcedSize.rows);
-    }
-    let data;
-    try {
-      const response = await fetch("/api/dev/layout-finder/recognize", { method: "POST", body: form });
-      data = await response.json();
-      if (!response.ok) {
-        setStatus(data.error ?? "Couldn't read that image.", true);
-        return;
-      }
-    } catch {
-      setStatus("Couldn't reach the server.", true);
-      return;
-    }
-
-    if (state.photo?.url && state.photo.file !== file) {
-      URL.revokeObjectURL(state.photo.url);
-    }
-    state.photo = {
-      file,
-      url: state.photo?.file === file ? state.photo.url : URL.createObjectURL(file),
-      width: data.imageWidth,
-      height: data.imageHeight,
-      corners: data.floorCorners,
-    };
-    state.shape = data.shape;
-    setWarnings(data.warnings);
-    setStatus(`Read a ${data.shape.cols}×${data.shape.rows} layout. Check it against your screenshot and fix anything that's wrong.`);
-    populateReread();
-    setView("photo");
+  function confirmReplace() {
+    return isEmpty(state.shape) || window.confirm("Start a new grid? Your current drawing will be lost (Undo can bring it back).");
   }
 
-  function startBlank() {
-    const [cols, rows] = blankSizeSelect.value.split("x").map(Number);
+  function newGrid() {
+    const [cols, rows] = sizeSelect.value.split("x").map(Number);
     if (!cols || !rows) {
       return;
     }
-    state.photo = null;
+    if (state.shape) {
+      pushUndo();
+    }
     state.shape = blankShape(cols, rows);
-    setWarnings([]);
-    setStatus(`Blank ${cols}×${rows} grid - click boundaries to draw your layout.`);
-    setView("flat");
+    render();
   }
 
   function blankShape(cols, rows) {
     const shape = {
       cols,
       rows,
-      tiles: new Array(cols * rows).fill(TILE.unknown),
+      tiles: new Array(cols * rows).fill(TILE.any),
       hEdges: new Array((rows + 1) * cols).fill(EDGE.open),
       vEdges: new Array(rows * (cols + 1)).fill(EDGE.open),
     };
@@ -182,122 +195,307 @@
     return shape;
   }
 
-  function populateReread() {
-    rereadSelect.innerHTML = "";
-    rereadSelect.appendChild(option("", "—"));
-    const seen = new Set();
-    for (const size of state.sizes) {
-      for (const [c, r] of [[size.cols, size.rows], [size.rows, size.cols]]) {
-        const key = `${c}x${r}`;
-        if (!seen.has(key)) {
-          seen.add(key);
-          rereadSelect.appendChild(option(key, `${c}×${r} (${size.name})`));
-        }
+  // Per-viewer convenience only: keeps the drawing across reloads. Storage can be unavailable.
+  function loadDraft() {
+    try {
+      return JSON.parse(localStorage.getItem(DRAFT_KEY) ?? "null");
+    } catch {
+      return null;
+    }
+  }
+
+  function saveDraft() {
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({ setting: settingSelect.value, shape: state.shape }));
+    } catch {
+      // ignore
+    }
+  }
+
+  // ---- tools / history ------------------------------------------------------------------------
+
+  function setTool(tool) {
+    state.tool = tool;
+    document.querySelectorAll(".lf-tool").forEach((b) => b.classList.toggle("lf-active", b.dataset.tool === tool));
+  }
+
+  function onKey(event) {
+    if (event.target.closest("input, select, textarea")) {
+      return;
+    }
+    const key = event.key.toLowerCase();
+    if ((event.ctrlKey || event.metaKey) && key === "z") {
+      event.preventDefault();
+      event.shiftKey ? redo() : undo();
+    } else if ((event.ctrlKey || event.metaKey) && key === "y") {
+      event.preventDefault();
+      redo();
+    } else if (!event.ctrlKey && !event.metaKey && !event.altKey && TOOL_KEYS[key]) {
+      setTool(TOOL_KEYS[key]);
+    }
+  }
+
+  function pushUndo() {
+    state.undo.push(JSON.stringify(state.shape));
+    if (state.undo.length > 200) {
+      state.undo.shift();
+    }
+    state.redo = [];
+  }
+
+  function undo() {
+    if (state.undo.length) {
+      state.redo.push(JSON.stringify(state.shape));
+      state.shape = JSON.parse(state.undo.pop());
+      sizeSelect.value = sizeKeyFor(state.shape);
+      render();
+    }
+  }
+
+  function redo() {
+    if (state.redo.length) {
+      state.undo.push(JSON.stringify(state.shape));
+      state.shape = JSON.parse(state.redo.pop());
+      sizeSelect.value = sizeKeyFor(state.shape);
+      render();
+    }
+  }
+
+  // ---- drawing --------------------------------------------------------------------------------
+
+  // Pointer -> what's under it: the nearest grid-line segment (edge) when close to a line, else
+  // the tile. Right at a grid corner it's ambiguous which line is meant, so nothing is hit there.
+  function hitTest(event) {
+    const point = editorSvg.createSVGPoint();
+    point.x = event.clientX;
+    point.y = event.clientY;
+    const p = point.matrixTransform(editorSvg.getScreenCTM().inverse());
+    const gx = (p.x - PAD) / CELL;
+    const gy = (p.y - PAD) / CELL;
+    const { cols, rows } = state.shape;
+    if (gx < -0.4 || gy < -0.4 || gx > cols + 0.4 || gy > rows + 0.4) {
+      return null;
+    }
+    const dx = Math.abs(gx - Math.round(gx));
+    const dy = Math.abs(gy - Math.round(gy));
+    const nearLine = 0.3;
+    if (dx < 0.18 && dy < 0.18) {
+      return { kind: "corner" };
+    }
+    if (dx <= dy && dx < nearLine) {
+      const c = Math.round(gx);
+      const r = Math.floor(gy);
+      if (r >= 0 && r < rows && c >= 0 && c <= cols) {
+        return { kind: "edge", arr: "vEdges", index: r * (cols + 1) + c, outer: c === 0 || c === cols };
+      }
+    } else if (dy < nearLine) {
+      const r = Math.round(gy);
+      const c = Math.floor(gx);
+      if (c >= 0 && c < cols && r >= 0 && r <= rows) {
+        return { kind: "edge", arr: "hEdges", index: r * cols + c, outer: r === 0 || r === rows };
       }
     }
-  }
-
-  // ---- editor ---------------------------------------------------------------------------------
-
-  function setView(view) {
-    state.view = view === "photo" && state.photo ? "photo" : "flat";
-    viewPhotoBtn.hidden = !state.photo;
-    viewFlatBtn.hidden = !state.photo;
-    rereadField.hidden = !state.photo;
-    viewPhotoBtn.classList.toggle("lf-active", state.view === "photo");
-    viewFlatBtn.classList.toggle("lf-active", state.view === "flat");
-    editorSection.hidden = !state.shape;
-    renderEditor();
-  }
-
-  // Heckbert's square-to-quad projective map - same as BlueprintImageRecognizer's Homography.
-  function quadMapper(q) {
-    const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = q;
-    const dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3;
-    const dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
-    let a, b, c, d, e, f, g, h;
-    if (Math.abs(dx3) < 1e-9 && Math.abs(dy3) < 1e-9) {
-      [a, b, c, d, e, f, g, h] = [x1 - x0, x3 - x0, x0, y1 - y0, y3 - y0, y0, 0, 0];
-    } else {
-      const det = dx1 * dy2 - dx2 * dy1;
-      g = (dx3 * dy2 - dx2 * dy3) / det;
-      h = (dx1 * dy3 - dx3 * dy1) / det;
-      [a, b, c, d, e, f] = [x1 - x0 + g * x1, x3 - x0 + h * x3, x0, y1 - y0 + g * y1, y3 - y0 + h * y3, y0];
+    const c = Math.floor(gx);
+    const r = Math.floor(gy);
+    if (c >= 0 && c < cols && r >= 0 && r < rows) {
+      return { kind: "tile", index: r * cols + c };
     }
-    return (u, v) => {
-      const w = g * u + h * v + 1;
-      return [(a * u + b * v + c) / w, (d * u + e * v + f) / w];
-    };
+    return null;
   }
 
-  function renderEditor() {
+  function onPointerDown(event) {
+    if (!state.shape || event.button > 0) {
+      return;
+    }
+    event.preventDefault();
+    editorSvg.setPointerCapture?.(event.pointerId);
+    state.stroke = { before: JSON.stringify(state.shape), changed: false };
+    apply(hitTest(event));
+  }
+
+  function onPointerMove(event) {
+    if (state.stroke) {
+      apply(hitTest(event));
+    }
+  }
+
+  function endStroke() {
+    if (!state.stroke) {
+      return;
+    }
+    if (state.stroke.changed) {
+      state.undo.push(state.stroke.before);
+      if (state.undo.length > 200) {
+        state.undo.shift();
+      }
+      state.redo = [];
+      saveDraft();
+    }
+    state.stroke = null;
+  }
+
+  function apply(hit) {
+    if (!hit || hit.kind === "corner") {
+      return;
+    }
+    const shape = state.shape;
+    const tool = state.tool;
+    let changed = false;
+
+    if (tool in ROOM_TOOLS) {
+      if (hit.kind === "tile") {
+        changed = fillRoom(hit.index, ROOM_TOOLS[tool]);
+      }
+    } else if (hit.kind === "edge") {
+      const arr = shape[hit.arr];
+      let value = null;
+      if (hit.outer) {
+        if (tool === "front") {
+          value = EDGE.front;
+        } else if (tool === "wall" || tool === "erase") {
+          value = EDGE.wall;
+        }
+      } else {
+        value = { wall: EDGE.wall, door: EDGE.door, hatch: EDGE.hatch, erase: EDGE.open }[tool] ?? null;
+      }
+      if (value !== null && arr[hit.index] !== value) {
+        if (value === EDGE.front) {
+          // Only one front door.
+          shape.hEdges = shape.hEdges.map((e) => (e === EDGE.front ? EDGE.wall : e));
+          shape.vEdges = shape.vEdges.map((e) => (e === EDGE.front ? EDGE.wall : e));
+        }
+        shape[hit.arr][hit.index] = value;
+        changed = true;
+      }
+    }
+
+    if (changed) {
+      state.stroke && (state.stroke.changed = true);
+      render();
+    }
+  }
+
+  // Rooms = tiles joined through open boundaries (walls, doors and hatches all separate rooms -
+  // same rule as the server's LayoutShape).
+  function computeRooms(shape) {
+    const { cols, rows } = shape;
+    const roomOf = new Array(cols * rows).fill(-1);
+    let count = 0;
+    for (let start = 0; start < roomOf.length; start++) {
+      if (shape.tiles[start] === TILE.none || roomOf[start] >= 0) {
+        continue;
+      }
+      const stack = [start];
+      roomOf[start] = count;
+      while (stack.length) {
+        const i = stack.pop();
+        const c = i % cols;
+        const r = Math.floor(i / cols);
+        const visit = (j, edge) => {
+          if ((edge === EDGE.open || edge === EDGE.unknown) && shape.tiles[j] !== TILE.none && roomOf[j] < 0) {
+            roomOf[j] = count;
+            stack.push(j);
+          }
+        };
+        if (c > 0) visit(i - 1, shape.vEdges[r * (cols + 1) + c]);
+        if (c < cols - 1) visit(i + 1, shape.vEdges[r * (cols + 1) + c + 1]);
+        if (r > 0) visit(i - cols, shape.hEdges[r * cols + c]);
+        if (r < rows - 1) visit(i + cols, shape.hEdges[(r + 1) * cols + c]);
+      }
+      count++;
+    }
+    return { roomOf, count };
+  }
+
+  function fillRoom(index, type) {
+    const { roomOf } = computeRooms(state.shape);
+    let changed = false;
+    roomOf.forEach((room, i) => {
+      if (room === roomOf[index] && state.shape.tiles[i] !== type) {
+        state.shape.tiles[i] = type;
+        changed = true;
+      }
+    });
+    return changed;
+  }
+
+  // Things the game can't produce / the search can't use - shown, not blocking.
+  function problems(shape) {
+    const list = [];
+    const fronts = shape.hEdges.concat(shape.vEdges).filter((e) => e === EDGE.front).length;
+    if (fronts === 0) {
+      list.push("No front door yet - pick the Front door tool and click the outline where it goes.");
+    }
+    const { roomOf } = computeRooms(shape);
+    const { cols, rows } = shape;
+    let dangling = 0;
+    for (let r = 1; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if (shape.hEdges[r * cols + c] !== EDGE.open && roomOf[(r - 1) * cols + c] === roomOf[r * cols + c]) dangling++;
+      }
+    }
+    for (let r = 0; r < rows; r++) {
+      for (let c = 1; c < cols; c++) {
+        if (shape.vEdges[r * (cols + 1) + c] !== EDGE.open && roomOf[r * cols + c - 1] === roomOf[r * cols + c]) dangling++;
+      }
+    }
+    if (dangling > 0) {
+      list.push(`${dangling} wall/door/hatch piece${dangling === 1 ? " doesn't" : "s don't"} separate two rooms (a wall with a gap, or a stub) - the search treats ${dangling === 1 ? "it" : "them"} as part of one room.`);
+    }
+    return list;
+  }
+
+  // ---- rendering ------------------------------------------------------------------------------
+
+  function render() {
+    editorSection.hidden = !state.shape;
     if (!state.shape) {
       return;
     }
     const shape = state.shape;
-    sizeLabel.textContent = `${shape.cols}×${shape.rows}`;
-    if (state.view === "photo") {
-      const map = quadMapper(state.photo.corners);
-      editorSvg.setAttribute("viewBox", `0 0 ${state.photo.width} ${state.photo.height}`);
-      editorSvg.classList.add("lf-editor-photo");
-      drawShape(editorSvg, shape, (c, r) => map(c / shape.cols, r / shape.rows), {
-        interactive: true,
-        background: state.photo.url,
-        width: state.photo.width,
-        height: state.photo.height,
-        stroke: Math.max(2, state.photo.width / 260),
-      });
-    } else {
-      const cell = 32;
-      const pad = 10;
-      editorSvg.setAttribute("viewBox", `0 0 ${shape.cols * cell + pad * 2} ${shape.rows * cell + pad * 2}`);
-      editorSvg.classList.remove("lf-editor-photo");
-      drawShape(editorSvg, shape, (c, r) => [pad + c * cell, pad + r * cell], { interactive: true, stroke: 4 });
+    editorSvg.setAttribute("viewBox", `0 0 ${shape.cols * CELL + PAD * 2} ${shape.rows * CELL + PAD * 2}`);
+    drawShape(editorSvg, shape, (c, r) => [PAD + c * CELL, PAD + r * CELL], { stroke: 4, shadeRooms: true });
+    statusEl.textContent = `${shape.cols}×${shape.rows} grid.`;
+    const list = problems(shape);
+    problemsEl.innerHTML = "";
+    for (const p of list) {
+      const li = document.createElement("li");
+      li.textContent = p;
+      problemsEl.appendChild(li);
     }
+    problemsEl.hidden = list.length === 0;
+    el("lf-undo").disabled = state.undo.length === 0;
+    el("lf-redo").disabled = state.redo.length === 0;
+    saveDraft();
   }
 
   // Draws a layout into an <svg>. `point(c, r)` gives a grid vertex's position. `diff` (results
-  // only) is the target to compare against: boundaries that differ are highlighted.
+  // only) is the drawing to compare against: boundaries that differ are highlighted.
   function drawShape(svg, shape, point, options) {
     svg.innerHTML = "";
-    if (options.background) {
-      const img = document.createElementNS(SVG_NS, "image");
-      img.setAttribute("href", options.background);
-      img.setAttribute("width", options.width);
-      img.setAttribute("height", options.height);
-      svg.appendChild(img);
-    }
-
     const { cols, rows } = shape;
     const tilesGroup = document.createElementNS(SVG_NS, "g");
     const edgesGroup = document.createElementNS(SVG_NS, "g");
     svg.append(tilesGroup, edgesGroup);
+    const rooms = options.shadeRooms ? computeRooms(shape).roomOf : null;
 
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
+        const i = r * cols + c;
         const poly = document.createElementNS(SVG_NS, "polygon");
         poly.setAttribute("points", [point(c, r), point(c + 1, r), point(c + 1, r + 1), point(c, r + 1)].map((p) => p.join(",")).join(" "));
-        const type = shape.tiles[r * cols + c];
-        poly.setAttribute("class", `lf-tile lf-tile-${TILE_CLASS[type]}${options.background ? " lf-tile-over-photo" : ""}`);
-        if (options.diff) {
-          const want = options.diff.tiles[r * cols + c];
-          if (want === TILE.unknown ? type === TILE.none : want !== type) {
-            poly.classList.add("lf-tile-diff");
-          }
+        const type = shape.tiles[i];
+        let cls = `lf-tile lf-tile-${TILE_CLASS[type]}`;
+        if (rooms && type === TILE.any) {
+          cls += ` lf-room-shade-${rooms[i] % 6}`;
         }
-        if (options.interactive) {
-          poly.addEventListener("click", () => {
-            const i = r * cols + c;
-            shape.tiles[i] = next(TILE_CYCLE, shape.tiles[i]);
-            renderEditor();
-          });
-        }
+        poly.setAttribute("class", cls);
         tilesGroup.appendChild(poly);
       }
     }
 
-    const drawEdge = (arr, index, a, b, outer) => {
-      const value = arr[index];
+    const drawEdge = (arr, index, a, b) => {
+      const value = shape[arr][index];
       const [x1, y1] = a;
       const [x2, y2] = b;
       const line = document.createElementNS(SVG_NS, "line");
@@ -305,7 +503,7 @@
       line.setAttribute("class", `lf-edge lf-edge-${EDGE_CLASS[value]}`);
       line.style.strokeWidth = value === EDGE.open ? options.stroke / 3 : options.stroke;
       if (options.diff) {
-        const want = options.diff[arr === shape.hEdges ? "hEdges" : "vEdges"][index];
+        const want = options.diff[arr][index];
         if (want !== EDGE.unknown && want !== value) {
           const glow = line.cloneNode();
           glow.setAttribute("class", "lf-edge-diff");
@@ -314,33 +512,18 @@
         }
       }
       edgesGroup.appendChild(line);
-      if (options.interactive) {
-        const hit = line.cloneNode();
-        hit.setAttribute("class", "lf-edge-hit");
-        hit.style.strokeWidth = options.stroke * 4;
-        hit.addEventListener("click", () => {
-          arr[index] = next(outer ? OUTER_CYCLE : INNER_CYCLE, arr[index]);
-          renderEditor();
-        });
-        edgesGroup.appendChild(hit);
-      }
     };
 
     for (let r = 0; r <= rows; r++) {
       for (let c = 0; c < cols; c++) {
-        drawEdge(shape.hEdges, r * cols + c, point(c, r), point(c + 1, r), r === 0 || r === rows);
+        drawEdge("hEdges", r * cols + c, point(c, r), point(c + 1, r));
       }
     }
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c <= cols; c++) {
-        drawEdge(shape.vEdges, r * (cols + 1) + c, point(c, r), point(c, r + 1), c === 0 || c === cols);
+        drawEdge("vEdges", r * (cols + 1) + c, point(c, r), point(c, r + 1));
       }
     }
-  }
-
-  function next(cycle, value) {
-    const i = cycle.indexOf(value);
-    return cycle[(i + 1) % cycle.length];
   }
 
   // ---- search ---------------------------------------------------------------------------------
@@ -411,7 +594,8 @@
   }
 
   function renderProgress(data) {
-    const pct = ((data.seedsScanned / data.seedSpace) * 100).toFixed(data.seedsScanned / data.seedSpace < 0.01 ? 3 : 1);
+    const fraction = data.seedsScanned / data.seedSpace;
+    const pct = (fraction * 100).toFixed(fraction < 0.01 ? 3 : 1);
     const rate = data.elapsedSeconds > 0 ? Math.round(data.layoutsBuilt / data.elapsedSeconds) : 0;
     const best = data.results[0];
     const verdict = {
@@ -436,10 +620,9 @@
 
       const head = document.createElement("div");
       head.className = "lf-result-head";
-      const seed = match.seed ?? "(no typeable seed)";
       const title = document.createElement(match.seed ? "a" : "span");
       title.className = "lf-result-seed";
-      title.textContent = seed;
+      title.textContent = match.seed ?? "(no typeable seed)";
       if (match.seed) {
         title.href = `/preview/${encodeURIComponent(setting)}/${encodeURIComponent(match.seed)}`;
         title.target = "_blank";
@@ -450,21 +633,19 @@
       score.textContent = match.distance === 0 ? "Exact match" : `Score ${match.distance}`;
       head.append(title, score);
 
-      const meta = document.createElement("p");
-      meta.className = "field-note";
-      const turn = match.rotationDegrees === 0 ? "same way round as your drawing" : `the previewer shows it turned — rotate ${match.rotationDegrees}° clockwise to match your drawing`;
-      meta.textContent = `${match.sizeName}; ${turn}.${match.seedsWithThisLayout > 1 ? ` ${match.seedsWithThisLayout} seeds found with this exact layout.` : ""}`;
-
       const svg = document.createElementNS(SVG_NS, "svg");
       svg.setAttribute("class", "lf-result-svg");
       const cell = 16;
       const pad = 6;
       svg.setAttribute("viewBox", `0 0 ${match.shape.cols * cell + pad * 2} ${match.shape.rows * cell + pad * 2}`);
-      drawShape(svg, match.shape, (c, r) => [pad + c * cell, pad + r * cell], {
-        interactive: false,
-        stroke: 2.5,
-        diff: state.searchedShape,
-      });
+      drawShape(svg, match.shape, (c, r) => [pad + c * cell, pad + r * cell], { stroke: 2.5, diff: state.searchedShape });
+
+      const meta = document.createElement("p");
+      meta.className = "field-note";
+      const turn = match.rotationDegrees === 0
+        ? "same way round as your drawing"
+        : `drawn here to line up with yours - the previewer shows it turned ${360 - match.rotationDegrees}° clockwise`;
+      meta.textContent = `${match.sizeName}; ${turn}.${match.seedsWithThisLayout > 1 ? ` ${match.seedsWithThisLayout} seeds found with this exact layout.` : ""}`;
 
       card.append(head, svg, meta);
       if (match.seed) {

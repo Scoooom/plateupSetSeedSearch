@@ -39,19 +39,68 @@ public class LayoutMatchSearcherTests
         Assert.Null(shape.Distance(shape.Rotate90()));
     }
 
-    [Fact]
-    public void UnknownTargetEdgesAreIgnored()
+    // A cols x rows rectangle, outline walled, with a full-height wall at column `wallAt`.
+    private static LayoutShape Split(int cols, int rows, int wallAt, byte tileType = LayoutShape.TileOther)
     {
-        var repo = CreateRepository();
-        var shape = LayoutMatchSearcher.BuildShape(repo, "normal", new Seed("gy3hx79m").IntValue)!.Value.Shape;
-        var target = new LayoutShape(shape.Cols, shape.Rows, (byte[])shape.Tiles.Clone(), (byte[])shape.HEdges.Clone(), (byte[])shape.VEdges.Clone());
+        var shape = LayoutShape.Empty(cols, rows);
+        Array.Fill(shape.Tiles, tileType);
+        for (var c = 0; c < cols; c++)
+        {
+            shape.HEdges[c] = LayoutShape.EdgeWall;
+            shape.HEdges[rows * cols + c] = LayoutShape.EdgeWall;
+        }
 
-        target.HEdges[0] = target.HEdges[0] == LayoutShape.EdgeWall ? LayoutShape.EdgeOpen : LayoutShape.EdgeWall;
-        Assert.Equal(2, target.Distance(shape));
+        for (var r = 0; r < rows; r++)
+        {
+            shape.VEdges[r * (cols + 1)] = LayoutShape.EdgeWall;
+            shape.VEdges[r * (cols + 1) + cols] = LayoutShape.EdgeWall;
+            shape.VEdges[r * (cols + 1) + wallAt] = LayoutShape.EdgeWall;
+        }
 
-        target.HEdges[0] = LayoutShape.EdgeUnknown;
-        Array.Fill(target.Tiles, LayoutShape.TileUnknownType);
-        Assert.Equal(0, target.Distance(shape));
+        return shape;
+    }
+
+    [Fact]
+    public void AWallOneTileOutCostsOneStripOfTiles()
+    {
+        var target = Split(10, 7, 5, LayoutShape.TileUnknownType);
+
+        Assert.Equal(0, target.Distance(Split(10, 7, 5)));
+        Assert.Equal(7 * LayoutShape.WrongRoomTileCost, target.Distance(Split(10, 7, 6)));
+        Assert.Equal(21 * LayoutShape.WrongRoomTileCost, target.Distance(Split(10, 7, 8)));
+    }
+
+    [Fact]
+    public void AMissingWallCostsTheSmallerRoom()
+    {
+        var target = Split(10, 7, 3, LayoutShape.TileUnknownType);
+        var noWall = Split(10, 7, 0); // column-0 "wall" is just the outline - one big room
+
+        Assert.Equal(3 * 7 * LayoutShape.WrongRoomTileCost, target.Distance(noWall));
+    }
+
+    [Fact]
+    public void ADoorOneTileOffCostsLessThanAMissingDoor()
+    {
+        var target = Split(10, 7, 5, LayoutShape.TileUnknownType);
+        target.VEdges[2 * 11 + 5] = LayoutShape.EdgeDoor;
+
+        var nearby = Split(10, 7, 5);
+        nearby.VEdges[3 * 11 + 5] = LayoutShape.EdgeDoor;
+        var none = Split(10, 7, 5);
+
+        Assert.Equal(LayoutShape.NearbyFeatureCost, target.Distance(nearby));
+        Assert.Equal(LayoutShape.MissingFeatureCost, target.Distance(none));
+    }
+
+    [Fact]
+    public void RoomTypesOnlyCountWhereTheTargetGivesThem()
+    {
+        var target = Split(10, 7, 5, LayoutShape.TileUnknownType);
+        target.Tiles[0] = LayoutShape.TileKitchen;
+
+        Assert.Equal(LayoutShape.RoomTypeCost, target.Distance(Split(10, 7, 5, LayoutShape.TileDining)));
+        Assert.Equal(0, target.Distance(Split(10, 7, 5, LayoutShape.TileKitchen)));
     }
 
     [Fact]

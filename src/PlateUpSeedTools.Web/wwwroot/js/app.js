@@ -58,12 +58,13 @@ function roomCode(roomType) {
 // handful of the 14). Room types that appear more than once (Dining, Unassigned - see
 // PER_INSTANCE_ROOM_TYPES below) get one row per physical instance, labeled to match its badge on
 // the image (R1/R2/... for Unassigned), not one generic type-level row - so the panel always
-// mirrors exactly what's in the legend. Saved to localStorage, deliberately browser-local: only
-// the <img> request this page makes for itself carries the `colors` query param (see renderLayout)
-// - the address bar URL, "Copy link", and the shareable /preview/.../seed.png used for Discord/OG
-// embeds never do, so anyone else opening a shared link always sees the shipped default palette.
+// mirrors exactly what's in the legend. Saved to localStorage, deliberately browser-local, and
+// mirrored into the plateup_colors cookie (shared.js's syncColorCookie) - that cookie is how the
+// server knows to render this player's colors, so image URLs carry no color state at all and the
+// address bar URL, "Copy link", and the shareable /preview/.../seed.png for Discord/OG embeds
+// (crawlers send no cookie) always show the shipped default palette to everyone else.
 //
-// Key scheme (also what LayoutEndpoints.GetLayoutPng's `?colors=` parsing expects):
+// Key scheme (also what LayoutEndpoints.GetLayoutPng's color-cookie parsing expects):
 //  - single-instance room / wall / feature: the lowercase name ("kitchen", "wall", "door", ...)
 //  - a room type with multiple physical instances: "<type>:<0-based index>" (e.g. "unassigned:1"
 //    for R2) - overriding this bypasses LayoutColors.ShadeColor's auto-derived variant for that
@@ -112,10 +113,6 @@ let colorOverrides = loadColorOverrides();
 // computed shade, not a fixed default.
 function resolveColor(key) {
   return colorOverrides[key] ?? shippedDefaultColor(key);
-}
-
-function buildColorsQueryParam() {
-  return Object.keys(colorOverrides).length > 0 ? `?colors=${encodeURIComponent(JSON.stringify(colorOverrides))}` : "";
 }
 
 // Builds the ordered set of {key, label, legendLabel, color} rows this layout actually needs -
@@ -401,7 +398,7 @@ colorPanelResetAllButton.addEventListener("click", () => {
 let currentLayout = null;
 function refreshCurrentLayout() {
   if (currentLayout) {
-    renderLayout(currentLayout);
+    renderLayout(currentLayout, { colorsChanged: true });
   }
 }
 
@@ -613,7 +610,10 @@ function refreshLegendAndPanel() {
   }
 }
 
-function renderLayout(layout) {
+// Object URL of the last color-change re-fetch (see renderLayout), freed when replaced.
+let refetchedImageUrl = null;
+
+function renderLayout(layout, { colorsChanged = false } = {}) {
   const xs = layout.tiles.map((t) => t.x);
   const ys = layout.tiles.map((t) => t.y);
   const applianceXs = layout.appliances.map((a) => a.x);
@@ -628,14 +628,44 @@ function renderLayout(layout) {
   // The server-rendered layout image (see Rendering/LayoutImageRenderer.cs) is the single visual
   // source of truth - also what gets shared/unfurled at /preview/<setting>/<seed>.png. No hover
   // hotspots/tooltips over it (dropped from scope) - it's just the image.
+  const previousSrc = gridEl.querySelector("img")?.src;
   gridEl.innerHTML = "";
   const image = document.createElement("img");
   image.className = "layout-image";
   image.alt = `${layout.settingName} — seed "${layout.seed}"`;
-  // The colors query param is intentionally NOT part of the address-bar hotlink/Copy Link URL
-  // (see previewLayout) - it only ever rides along on this <img> request the page makes for
-  // itself, so a player's customization stays browser-local.
-  image.src = `/preview/${encodeURIComponent(layout.settingSlug)}/${encodeURIComponent(layout.seed)}.png${buildColorsQueryParam()}`;
+  // Colors reach the server via the plateup_colors cookie, so this URL is the same for every
+  // palette. After a color change the browser would happily reuse the image it already has for
+  // this URL, so that one case re-fetches past the cache and shows the result as a blob URL.
+  const imageUrl = `/preview/${encodeURIComponent(layout.settingSlug)}/${encodeURIComponent(layout.seed)}.png`;
+  // Free the previous re-fetched blob only once nothing shows it any more.
+  const staleBlobUrl = refetchedImageUrl;
+  refetchedImageUrl = null;
+  const freeStale = () => {
+    if (staleBlobUrl && gridEl.querySelector("img")?.src !== staleBlobUrl) {
+      URL.revokeObjectURL(staleBlobUrl);
+    }
+  };
+  if (colorsChanged) {
+    if (previousSrc) {
+      image.src = previousSrc; // keep showing the old image until the new one arrives
+    }
+    fetch(imageUrl, { cache: "reload" })
+      .then((response) => (response.ok ? response.blob() : Promise.reject()))
+      .then((blob) => {
+        if (currentLayout !== layout || !image.isConnected) {
+          return;
+        }
+        refetchedImageUrl = URL.createObjectURL(blob);
+        image.src = refetchedImageUrl;
+      })
+      .catch(() => {
+        image.src = imageUrl;
+      })
+      .finally(freeStale);
+  } else {
+    image.src = imageUrl;
+    freeStale();
+  }
   gridEl.appendChild(image);
 
   currentLayout = layout;

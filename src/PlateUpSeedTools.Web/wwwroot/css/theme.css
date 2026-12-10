@@ -1269,41 +1269,64 @@ button[type="submit"]:hover {
   font-weight: 700;
 }
 
-.lf-or {
-  align-self: center;
-}
-
 .lf-warnings {
-  color: var(--text-muted);
+  color: var(--accent-strong);
   font-size: 0.85rem;
-  margin: 0 0 1rem;
+  margin: 0.5rem 0 0;
 }
 
 .lf-editor-section {
-  margin-top: 1rem;
+  margin-top: 0.5rem;
 }
 
-.lf-editor-toolbar {
+.lf-toolbar {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 1rem;
+  gap: 0.5rem 1rem;
   margin-bottom: 0.75rem;
 }
 
-.lf-view-toggle {
+.lf-tool-group {
   display: flex;
-  gap: 0.4rem;
+  flex-wrap: wrap;
+  gap: 0.35rem;
 }
 
-.lf-view-toggle .lf-active {
+.lf-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: var(--panel);
+  color: var(--text-muted);
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  padding: 0.4rem 0.6rem;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.lf-tool:hover {
+  color: var(--text);
+}
+
+.lf-tool.lf-active {
   color: var(--text);
   border-color: var(--accent);
+  background: #3a2a1e;
 }
 
-.lf-size-label {
+.lf-tool kbd {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.7rem;
   color: var(--text-muted);
-  font-weight: 700;
+  border: 1px solid var(--panel-border);
+  border-radius: 3px;
+  padding: 0 0.25rem;
+}
+
+.lf-toolbar .link-button:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 .lf-inline-field select,
@@ -1316,54 +1339,58 @@ button[type="submit"]:hover {
   border: 1px solid var(--panel-border);
   border-radius: 10px;
   padding: 0.75rem;
-  overflow: auto;
 }
 
 .lf-editor {
   display: block;
   width: 100%;
-  max-width: 720px;
+  max-width: 760px;
   max-height: 75vh;
   margin: 0 auto;
+  touch-action: none;
+  user-select: none;
+  cursor: crosshair;
 }
 
 .lf-tile {
   fill: #2a211a;
-  cursor: pointer;
 }
 
-.lf-tile-kitchen { fill: var(--room-kitchen); }
-.lf-tile-dining { fill: var(--room-dining); }
-.lf-tile-other { fill: var(--room-unassigned); }
+.lf-tile-kitchen { fill: var(--room-kitchen); fill-opacity: 0.55; }
+.lf-tile-dining { fill: var(--room-dining); fill-opacity: 0.55; }
+.lf-tile-other { fill: var(--room-unassigned); fill-opacity: 0.55; }
 .lf-tile-none { fill: transparent; }
 
-/* Over the screenshot: let the photo show through. */
-.lf-tile-over-photo { fill-opacity: 0.35; }
-.lf-tile-over-photo.lf-tile-unknown { fill: transparent; }
+/* Rooms with no type set: a neutral shade per enclosed room, so it's visible what's walled off. */
+.lf-room-shade-0 { fill: #2b221b; }
+.lf-room-shade-1 { fill: #3a2f24; }
+.lf-room-shade-2 { fill: #262c2f; }
+.lf-room-shade-3 { fill: #33282f; }
+.lf-room-shade-4 { fill: #2c3326; }
+.lf-room-shade-5 { fill: #3b3322; }
 
-.lf-tile-diff {
-  stroke: #ff4d4d;
-  stroke-width: 2;
+.lf-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
 }
+
+.lf-swatch.lf-tile-kitchen { background: var(--room-kitchen); }
+.lf-swatch.lf-tile-dining { background: var(--room-dining); }
+.lf-swatch.lf-tile-other { background: var(--room-unassigned); }
 
 .lf-edge {
   stroke-linecap: round;
   pointer-events: none;
 }
 
-.lf-edge-open { stroke: rgba(241, 230, 216, 0.18); }
-.lf-edge-wall { stroke: #f1e6d8; }
-.lf-editor-photo .lf-edge-wall { stroke: #111; }
-.lf-edge-door { stroke: #3fd16b; }
-.lf-edge-hatch { stroke: #ffd23f; }
-.lf-edge-front { stroke: #ff5a5a; }
+.lf-edge-open { stroke: rgba(241, 230, 216, 0.16); }
+.lf-edge-wall { stroke: var(--lf-wall, #f1e6d8); }
+.lf-edge-door { stroke: var(--lf-door, #3fd16b); }
+.lf-edge-hatch { stroke: var(--lf-hatch, #ffd23f); }
+.lf-edge-front { stroke: var(--lf-front, #ff5a5a); }
 .lf-edge-unknown { stroke: #9a8f86; stroke-dasharray: 3 3; }
-
-.lf-edge-hit {
-  stroke: transparent;
-  pointer-events: stroke;
-  cursor: pointer;
-}
 
 .lf-edge-diff {
   stroke: rgba(255, 77, 77, 0.55);
@@ -1371,30 +1398,17 @@ button[type="submit"]:hover {
   pointer-events: none;
 }
 
-.lf-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1rem;
-  margin: 0.75rem 0 0.25rem;
-  font-size: 0.8rem;
-  color: var(--text-muted);
-}
-
 .lf-key {
   display: inline-block;
-  width: 18px;
+  width: 16px;
   height: 4px;
-  margin-right: 0.35rem;
-  vertical-align: middle;
   border-radius: 2px;
 }
 
-.lf-key-wall { background: #f1e6d8; }
-.lf-key-door { background: #3fd16b; }
-.lf-key-hatch { background: #ffd23f; }
-.lf-key-front { background: #ff5a5a; }
-.lf-key-unknown { background: repeating-linear-gradient(90deg, #9a8f86 0 3px, transparent 3px 6px); }
-.lf-key-open { background: rgba(241, 230, 216, 0.25); }
+.lf-key-wall { background: var(--lf-wall, #f1e6d8); }
+.lf-key-door { background: var(--lf-door, #3fd16b); }
+.lf-key-hatch { background: var(--lf-hatch, #ffd23f); }
+.lf-key-front { background: var(--lf-front, #ff5a5a); }
 
 .lf-search-controls {
   margin-top: 1rem;
@@ -1451,12 +1465,13 @@ button[type="submit"]:hover {
   max-height: 260px;
 }
 
+.lf-result-svg .lf-tile-kitchen,
+.lf-result-svg .lf-tile-dining,
+.lf-result-svg .lf-tile-other {
+  fill-opacity: 0.35;
+}
+
 .lf-result-actions {
   display: flex;
   gap: 0.5rem;
-}
-
-.lf-result-svg .lf-tile {
-  fill-opacity: 0.4;
-  cursor: default;
 }

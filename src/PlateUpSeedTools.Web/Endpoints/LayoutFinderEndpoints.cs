@@ -2,19 +2,16 @@ using PlateUpSeedTools.Engine.Data;
 using PlateUpSeedTools.Engine.LayoutMatching;
 using PlateUpSeedTools.Engine.Layouts;
 using PlateUpSeedTools.Web.Services;
-using SkiaSharp;
 
 namespace PlateUpSeedTools.Web.Endpoints;
 
 /// <summary>
-/// Layout Finder (DEV only - see DevMode): upload a screenshot of an HQ blueprint (or draw the
-/// layout by hand), correct what was read, then search for current-version seeds that produce
-/// that layout - for layouts whose old seed a game update broke.
+/// Layout Finder (DEV only - see DevMode): draw a layout on a grid, then search for
+/// current-version seeds that produce it (or come closest) - for layouts whose old seed a game
+/// update broke. (An earlier screenshot-reading front end was removed as unreliable.)
 /// </summary>
 public static class LayoutFinderEndpoints
 {
-    private const long MaxUploadBytes = 15 * 1024 * 1024;
-    private const int MaxImageSide = 1600;
     private const int MaxGridSide = 30;
 
     public static void MapLayoutFinderEndpoints(this WebApplication app)
@@ -24,7 +21,6 @@ public static class LayoutFinderEndpoints
 
         var api = app.MapGroup("/api/dev/layout-finder").RequireDev();
         api.MapGet("/sizes", GetSizes);
-        api.MapPost("/recognize", Recognize).DisableAntiforgery();
         api.MapPost("/search", StartSearch);
         api.MapGet("/search/{id:guid}", GetSearch);
         api.MapPost("/search/{id:guid}/cancel", CancelSearch);
@@ -46,79 +42,6 @@ public static class LayoutFinderEndpoints
         var displayName = repo.GetSetting(setting).DisplayName;
         return Results.Ok(LayoutMatchSearcher.GetProfileSizes(repo, setting)
             .Select(s => new SizeDto(s.ProfileId, SizeName(s.ProfileId, displayName), s.Cols, s.Rows)));
-    }
-
-    private static async Task<IResult> Recognize(HttpRequest request, GameDataRepository repo)
-    {
-        if (!request.HasFormContentType)
-        {
-            return Results.BadRequest(new { error = "Expected an image upload." });
-        }
-
-        var form = await request.ReadFormAsync();
-        var file = form.Files.GetFile("image");
-        if (file is null || file.Length == 0)
-        {
-            return Results.BadRequest(new { error = "No image uploaded." });
-        }
-
-        if (file.Length > MaxUploadBytes)
-        {
-            return Results.BadRequest(new { error = "Image is too big (15 MB max)." });
-        }
-
-        var setting = form["setting"].ToString();
-        if (!repo.ListSettings().Any(s => s.Slug == setting))
-        {
-            return Results.BadRequest(new { error = $"Unknown setting '{setting}'." });
-        }
-
-        (int, int)? forced = null;
-        if (int.TryParse(form["cols"], out var forcedCols) && int.TryParse(form["rows"], out var forcedRows))
-        {
-            if (forcedCols < 1 || forcedRows < 1 || forcedCols > MaxGridSide || forcedRows > MaxGridSide)
-            {
-                return Results.BadRequest(new { error = $"Grid size must be 1-{MaxGridSide} each way." });
-            }
-
-            forced = (forcedCols, forcedRows);
-        }
-
-        using var stream = file.OpenReadStream();
-        using var decoded = SKBitmap.Decode(stream);
-        if (decoded is null)
-        {
-            return Results.BadRequest(new { error = "Couldn't read that file as an image." });
-        }
-
-        var scale = Math.Min(1.0, (double)MaxImageSide / Math.Max(decoded.Width, decoded.Height));
-        var info = new SKImageInfo(
-            Math.Max(1, (int)Math.Round(decoded.Width * scale)),
-            Math.Max(1, (int)Math.Round(decoded.Height * scale)),
-            SKColorType.Rgba8888,
-            SKAlphaType.Unpremul);
-        using var bitmap = new SKBitmap(info);
-        if (!decoded.ScalePixels(bitmap, new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.None)))
-        {
-            return Results.BadRequest(new { error = "Couldn't read that file as an image." });
-        }
-
-        var sizes = LayoutMatchSearcher.GetProfileSizes(repo, setting).Select(s => (s.Cols, s.Rows)).Distinct().ToList();
-        try
-        {
-            var result = BlueprintImageRecognizer.Recognize(bitmap.Width, bitmap.Height, bitmap.Bytes, sizes, forced);
-            return Results.Ok(new RecognizeResponse(
-                bitmap.Width,
-                bitmap.Height,
-                ToDto(result.Shape),
-                result.FloorCorners.Select(c => new[] { c.X, c.Y }).ToArray(),
-                result.SizeScores.Take(5).Select(s => new SizeScoreDto(s.Cols, s.Rows, Math.Round(s.Score, 3))).ToList(),
-                result.Warnings));
-        }
-        catch (BlueprintNotFoundException e)
-        {
-            return Results.BadRequest(new { error = e.Message });
-        }
     }
 
     private static IResult StartSearch(SearchStartDto body, GameDataRepository repo, LayoutFinderJobManager jobs)
@@ -245,13 +168,7 @@ public static class LayoutFinderEndpoints
 
     public sealed record SizeDto(int ProfileId, string Name, int Cols, int Rows);
 
-    public sealed record SizeScoreDto(int Cols, int Rows, double Score);
-
     public sealed record ShapeDto(int Cols, int Rows, int[] Tiles, int[] HEdges, int[] VEdges);
-
-    public sealed record RecognizeResponse(
-        int ImageWidth, int ImageHeight, ShapeDto Shape, double[][] FloorCorners,
-        IReadOnlyList<SizeScoreDto> SizeScores, IReadOnlyList<string> Warnings);
 
     public sealed record SearchStartDto(
         string Setting, ShapeDto? Shape, bool? StopOnExactMatch, int? MaxMinutes, int? MaxResults);
