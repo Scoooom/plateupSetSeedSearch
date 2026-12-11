@@ -12,7 +12,7 @@
   const STORAGE_KEY = "plateup:sitePrefs";
   // [value, label, icon]
   const DECOR_CHOICES = [
-    ["auto", "Live", "\u{1F4C5}"],
+    ["auto", "Auto", "\u{1F4C5}"],
     ["off", "Off", "\u{1F6AB}"],
     ["christmas", "Winter", "\u{2744}\u{FE0F}"],
     ["halloween", "Halloween", "\u{1F383}"],
@@ -219,7 +219,7 @@
       panel.appendChild(fieldset);
     };
 
-    addGroup("Seasonal theme", "decor", DECOR_CHOICES, "Live follows today\u2019s date: winter around Christmas, Halloween around Halloween. A theme adds colours, scenery, and falling snow or embers and bats.", "tiles");
+    addGroup("Seasonal theme", "decor", DECOR_CHOICES, null, "tiles");
     addGroup("Animation", "motion", MOTION_CHOICES, "Auto follows your device\u2019s reduce-motion setting. Off keeps everything still.", "seg");
 
     const toggle = (open) => {
