@@ -43,7 +43,17 @@ public static class LayoutDecorator
         {
             try
             {
-                CountrysideDecorator.Decorate(blueprint, settingDecorators, rng, decorations);
+                // AppliancePlacerDecorator: fixed appliances, no RNG.
+                foreach (var placed in settingDecorators.PlacedAppliances)
+                {
+                    decorations.Add(new AppliancePlacement(new LayoutPosition(placed.X, placed.Y), placed.ApplianceId, 0));
+                }
+
+                if (settingDecorators.CountrysideScatterProbabilities.Count > 0)
+                {
+                    CountrysideDecorator.Decorate(blueprint, settingDecorators, rng, decorations);
+                }
+
                 if (settingDecorators.BakeryIngredientIds.Count > 0)
                 {
                     BakeryDecorator.Decorate(blueprint, profile, settingDecorators, rng, decorations);

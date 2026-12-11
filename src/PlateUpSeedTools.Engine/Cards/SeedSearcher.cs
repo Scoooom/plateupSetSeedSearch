@@ -392,11 +392,17 @@ public static class SeedSearcher
         // the end (rather than a running "found target X" flag) since order among flexible targets
         // doesn't matter, only that all of them end up satisfied by maxDay.
         var remainingFlexible = new List<TargetMatcher>(flexibleTargets);
-        foreach (var (_, targetMatcher, actual, _) in Walk(repo, seed, settingPackId, setup, dayTargets, remainingFlexible, maxDay, tier, allowRerollPerDay))
+        var picksByDay = new SortedDictionary<int, int>();
+        foreach (var (walkDay, targetMatcher, actual, _) in Walk(repo, seed, settingPackId, setup, dayTargets, remainingFlexible, maxDay, tier, allowRerollPerDay))
         {
             if (targetMatcher is { } tm && !OfferedMatches(repo, actual.Unlock1Id, tm) && !OfferedMatches(repo, actual.Unlock2Id, tm))
             {
                 return (false, false);
+            }
+
+            if (actual.SelectedId is int pickedId)
+            {
+                picksByDay[walkDay] = pickedId;
             }
         }
 
@@ -408,7 +414,10 @@ public static class SeedSearcher
         // Computed for every survivor of the cheaper filters above, not just otFriendly-gated
         // searches - cheap enough (≤3 ShopDaySimulator.SimulateDay calls) to always tag, and lets
         // callers show an OT-Friendly indicator on every match regardless of what was searched for.
-        var isOtFriendly = !string.IsNullOrEmpty(settingSlug) && OtFriendlyChecker.Matches(repo, seed, settingSlug!, shopSeason, ownedCardIds: setup.InitiallyOwnedIds);
+        // Night N's shop already sees the card picked on night N (verified against a real run), so the owned set on a given night is the
+        // starting cards plus every pick up to and including that night. Nights past the searched range (maxDay) simply keep the last known set.
+        IReadOnlyCollection<int> OwnedOnDay(int day) => [.. setup.InitiallyOwnedIds, .. picksByDay.Where(p => p.Key <= day).Select(p => p.Value)];
+        var isOtFriendly = !string.IsNullOrEmpty(settingSlug) && OtFriendlyChecker.Matches(repo, seed, settingSlug!, shopSeason, ownedCardIds: setup.InitiallyOwnedIds, ownedCardsByDay: OwnedOnDay);
         if (otFriendly && !isOtFriendly)
         {
             return (false, false);

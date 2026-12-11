@@ -63,7 +63,7 @@ public sealed class ShopDaySimulator
     /// not snapshotted) - callers must call PlaceAppliance/TossAppliance between days in the same
     /// order the player would take those actions, since staple/duplicate eligibility depends on it.
     /// </summary>
-    public ShopDayResult SimulateDay(int day)
+    public ShopDayResult SimulateDay(int day, bool firstShopDay = false)
     {
         // Step 1-4/8 of the filter pipeline, run once for the day - matches the real game's
         // ShopOptionGroup pass completing before HandleNewShop.OnUpdate reads the (already-tagged)
@@ -72,7 +72,7 @@ public sealed class ShopDaySimulator
         var options = ShopOptionEvaluator.BuildDailyOptions(_repo, _kitchen, _bonusStapleApplianceIds, _currentSeason, menu: _menu);
         var availableStapleCount = options.Count(o => o.TakesStapleSlot);
         var requestedSlots = ShopDifficultyHelpers.GetSlotRequests(day, availableStapleCount, -_extraShopBlueprints);
-        if (day == 1 && _extraStartingBlueprints > 0)
+        if ((day == 1 || firstShopDay) && _extraStartingBlueprints > 0)
         {
             // CNewShop letters made when the card was applied exist before CreateShopRequests adds the night's own, so they are resolved first.
             requestedSlots = [.. Enumerable.Repeat(ShoppingTagsExtensions.DefaultShoppingTag, _extraStartingBlueprints), .. requestedSlots];

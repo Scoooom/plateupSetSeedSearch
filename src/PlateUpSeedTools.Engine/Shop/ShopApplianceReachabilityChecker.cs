@@ -21,20 +21,26 @@ namespace PlateUpSeedTools.Engine.Shop;
 public static class ShopApplianceReachabilityChecker
 {
     public static bool AllReachableByDay(
-        GameDataRepository repo, Seed seed, string settingSlug, IReadOnlyCollection<int> requiredApplianceIds, int maxDay, int currentSeason = 0, IReadOnlyCollection<int>? ownedCardIds = null)
+        GameDataRepository repo, Seed seed, string settingSlug, IReadOnlyCollection<int> requiredApplianceIds, int maxDay, int currentSeason = 0, IReadOnlyCollection<int>? ownedCardIds = null, Func<int, IReadOnlyCollection<int>>? ownedCardsByDay = null)
     {
         var profile = repo.ResolveLayoutProfile(settingSlug, seed);
+        // ownedCardIds = what the run starts with (decides the starting kitchen); ownedCardsByDay (optional) = the cards owned on each night, which
+        // also drives each night's shop (see PerDayShop). Without it every night uses ownedCardIds.
         var cards = ownedCardIds is null ? null : ShopCardState.FromOwnedCards(repo.ShopMenu, ownedCardIds);
         var kitchen = new KitchenApplianceState(cards is null
-            ? profile.RequiredApplianceIds
-            : StartingKitchenBuilder.Build(repo, profile.RequiredApplianceIds, cards.DishIds));
+            ? profile.StartingOwnedApplianceIds
+            : StartingKitchenBuilder.Build(repo, profile.StartingOwnedApplianceIds, cards.DishIds));
         var menu = cards is null ? null : ShopMenuContext.FromCardState(repo, cards);
-        var sim = new ShopDaySimulator(repo, seed, kitchen, cards?.BonusStapleApplianceIds, currentSeason, menu, cards?.ExtraShopBlueprints ?? 0, cards?.UpgradedShopChances, cards?.RandomiseShopPrices ?? false, cards?.ExtraStartingBlueprints ?? 0);
+        var perDay = ownedCardsByDay is not null ? new PerDayShop(repo, seed, kitchen, currentSeason, ownedCardsByDay) : null;
+        var plain = perDay is null
+            ? new ShopDaySimulator(repo, seed, kitchen, cards?.BonusStapleApplianceIds, currentSeason, menu, cards?.ExtraShopBlueprints ?? 0, cards?.UpgradedShopChances, cards?.RandomiseShopPrices ?? false, cards?.ExtraStartingBlueprints ?? 0)
+            : null;
+        Func<int, ShopDayResult> simulate = day => perDay is not null ? perDay.SimulateDay(day) : plain!.SimulateDay(day);
 
         var remaining = new HashSet<int>(requiredApplianceIds);
         for (var day = 1; day <= maxDay && remaining.Count > 0; day++)
         {
-            var offeredThisDay = sim.SimulateDay(day).Slots;
+            var offeredThisDay = simulate(day).Slots;
             remaining.RemoveWhere(id => offeredThisDay.Any(s => s.ApplianceId == id));
         }
 

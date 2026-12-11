@@ -112,7 +112,7 @@ public class ShopDriftTests
             var seed = new Seed(sc.Seed);
             var slug = repo.ListSettings().FirstOrDefault(x => repo.GetSetting(x.Slug).ForceLayoutId == sc.ProfileId)?.Slug ?? "normal";
             var profile = repo.ResolveLayoutProfile(slug, seed);
-            var kitchen = new KitchenApplianceState(StartingKitchenBuilder.Build(repo, profile.RequiredApplianceIds, [sc.DishId]));
+            var kitchen = new KitchenApplianceState(StartingKitchenBuilder.Build(repo, profile.StartingOwnedApplianceIds, [sc.DishId]));
             ShopMenuContext menu;
             IReadOnlySet<int>? staples = null;
             var extraBlueprints = 0;

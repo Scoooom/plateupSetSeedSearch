@@ -18,6 +18,16 @@ public sealed class LayoutProfileInfo
     public required IReadOnlyList<int> RequiredApplianceIds { get; init; }
 
     public SettingDecoratorInfo? Decorators { get; init; }
+
+    /// <summary>
+    /// What the player owns the moment a run starts, as far as the shop cares: the layout's required appliances plus appliances the setting's own
+    /// decorators place (Bakery's ingredient appliances, Upton's rug). The shop reads ownership only, and e.g. "sell only as duplicate" / "blocked by
+    /// appliance" rules depend on these (verified against GTL's settings drift scenarios).
+    /// </summary>
+    public IReadOnlyList<int> StartingOwnedApplianceIds =>
+        Decorators is null
+            ? RequiredApplianceIds
+            : [.. RequiredApplianceIds, .. Decorators.BakeryIngredientIds, .. Decorators.PlacedAppliances.Select(p => p.ApplianceId)];
 }
 
 /// <summary>
@@ -33,6 +43,9 @@ public sealed class SettingDecoratorInfo
 
     public IReadOnlyList<int> BakeryIngredientIds { get; init; } = [];
 
+    /// <summary>AppliancePlacerDecorator: fixed appliances at fixed positions (Upton's rug).</summary>
+    public IReadOnlyList<PlacedApplianceInfo> PlacedAppliances { get; init; } = [];
+
     /// <summary>North Pole's ConveyorDecorator.DecorationsConfiguration (null = not used).</summary>
     public ConveyorDecoratorInfo? Conveyor { get; init; }
 }
@@ -47,3 +60,5 @@ public sealed class ConveyorDecoratorInfo
 
     public int ShedOutputPlaceholderId { get; init; }
 }
+
+public sealed record PlacedApplianceInfo(int X, int Y, int ApplianceId);

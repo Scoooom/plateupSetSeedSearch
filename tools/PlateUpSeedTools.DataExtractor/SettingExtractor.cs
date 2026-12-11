@@ -86,7 +86,7 @@ public static class SettingExtractor
             var outDir = Path.Combine(outputRoot, slug);
             Directory.CreateDirectory(outDir);
             var profileId = ExtractProfileAndGraph(resolver, forceLayoutGuid, outDir);
-            if (slug is "bakery" or "santa-workshop")
+            if (slug is "bakery" or "santa-workshop" or "upton-abbey")
             {
                 WriteSettingDecorators(resolver, setting, slug, Path.Combine(outDir, "profile.json"));
             }
@@ -133,13 +133,25 @@ public static class SettingExtractor
     private static void WriteSettingDecorators(GuidResolver resolver, AssetYamlReader setting, string slug, string profilePath)
     {
         var refs = setting.ReferencedUnityObjectGuids();
-        var decorators = new System.Text.Json.Nodes.JsonObject
+        var decorators = new System.Text.Json.Nodes.JsonObject();
+        if (slug != "upton-abbey")
         {
-            ["countrysideScatterProbabilities"] = new System.Text.Json.Nodes.JsonArray(0.5, 0.2),
-            ["countrysideOnlyLowerHalf"] = slug == "bakery",
-        };
+            decorators["countrysideScatterProbabilities"] = new System.Text.Json.Nodes.JsonArray(0.5, 0.2);
+            decorators["countrysideOnlyLowerHalf"] = slug == "bakery";
+        }
 
-        if (slug == "bakery")
+        if (slug == "upton-abbey")
+        {
+            // Upton's list: AppliancePlacerDecorator (one entry, (0, -3) = floats 00000000 / 0xc0400000 -> the appliance at refs[18], "Upton Rug"),
+            // then Street/TrainStation decorators (scenery only, not modeled). The rug matters to the shop (BlockedByAppliance on Coffee Table etc).
+            decorators["placedAppliances"] = new System.Text.Json.Nodes.JsonArray(new System.Text.Json.Nodes.JsonObject
+            {
+                ["x"] = 0,
+                ["y"] = -3,
+                ["applianceId"] = ResolveAppliance(resolver, refs[18]).Id,
+            });
+        }
+        else if (slug == "bakery")
         {
             var ingredientIds = new List<int>();
             for (var i = 16; i <= 21; i++)

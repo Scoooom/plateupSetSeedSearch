@@ -14,24 +14,30 @@ public static class OtFriendlyChecker
 {
     public const int ResearchDeskId = 1139247360;
 
-    public static bool Matches(GameDataRepository repo, Seed seed, string settingSlug, int currentSeason = 0, IReadOnlyCollection<int>? ownedCardIds = null)
+    public static bool Matches(GameDataRepository repo, Seed seed, string settingSlug, int currentSeason = 0, IReadOnlyCollection<int>? ownedCardIds = null, Func<int, IReadOnlyCollection<int>>? ownedCardsByDay = null)
     {
         var profile = repo.ResolveLayoutProfile(settingSlug, seed);
         // With the run's owned cards (dishes, theme cards, bonus-staple cards): the starting kitchen includes the dish's appliances + the Booking Desk and the
         // menu-driven shop filters apply. Without them (null) it is the older layout-required-only model.
+        // ownedCardIds = what the run starts with (decides the starting kitchen); ownedCardsByDay (optional) = the cards owned on each night, which
+        // also drives each night's shop (see PerDayShop). Without it every night uses ownedCardIds.
         var cards = ownedCardIds is null ? null : ShopCardState.FromOwnedCards(repo.ShopMenu, ownedCardIds);
         var kitchen = new KitchenApplianceState(cards is null
-            ? profile.RequiredApplianceIds
-            : StartingKitchenBuilder.Build(repo, profile.RequiredApplianceIds, cards.DishIds));
+            ? profile.StartingOwnedApplianceIds
+            : StartingKitchenBuilder.Build(repo, profile.StartingOwnedApplianceIds, cards.DishIds));
         var menu = cards is null ? null : ShopMenuContext.FromCardState(repo, cards);
-        var sim = new ShopDaySimulator(repo, seed, kitchen, cards?.BonusStapleApplianceIds, currentSeason, menu, cards?.ExtraShopBlueprints ?? 0, cards?.UpgradedShopChances, cards?.RandomiseShopPrices ?? false, cards?.ExtraStartingBlueprints ?? 0);
+        var perDay = ownedCardsByDay is not null ? new PerDayShop(repo, seed, kitchen, currentSeason, ownedCardsByDay) : null;
+        var plain = perDay is null
+            ? new ShopDaySimulator(repo, seed, kitchen, cards?.BonusStapleApplianceIds, currentSeason, menu, cards?.ExtraShopBlueprints ?? 0, cards?.UpgradedShopChances, cards?.RandomiseShopPrices ?? false, cards?.ExtraStartingBlueprints ?? 0)
+            : null;
+        Func<int, ShopDayResult> simulate = day => perDay is not null ? perDay.SimulateDay(day) : plain!.SimulateDay(day);
 
-        if (!OffersResearchDesk(sim, 1))
+        if (!OffersResearchDesk(simulate, 1))
         {
             return false;
         }
 
-        if (!OffersResearchDesk(sim, 2))
+        if (!OffersResearchDesk(simulate, 2))
         {
             return false;
         }
@@ -39,9 +45,9 @@ public static class OtFriendlyChecker
         kitchen.PlaceAppliance(ResearchDeskId);
         kitchen.TossAppliance(ResearchDeskId);
 
-        return OffersResearchDesk(sim, 4);
+        return OffersResearchDesk(simulate, 4);
     }
 
-    private static bool OffersResearchDesk(ShopDaySimulator sim, int day) =>
-        sim.SimulateDay(day).Slots.Any(s => s.ApplianceId == ResearchDeskId);
+    private static bool OffersResearchDesk(Func<int, ShopDayResult> simulate, int day) =>
+        simulate(day).Slots.Any(s => s.ApplianceId == ResearchDeskId);
 }
