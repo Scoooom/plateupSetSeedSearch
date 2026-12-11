@@ -27,6 +27,9 @@ public class ShopDriftTests
 
         /// <summary>Scenarios that also own extra cards (GTL v1.14.22+ DRIFT_CARDS lines); absent in older fixtures.</summary>
         public List<Scenario> CardScenarios { get; init; } = [];
+
+        /// <summary>Every forced-layout setting and all shared-pool layouts (GTL v1.14.25+ DRIFT_SET lines).</summary>
+        public List<Scenario> SettingScenarios { get; init; } = [];
     }
 
     private sealed class Scenario
@@ -40,6 +43,8 @@ public class ShopDriftTests
         public int DishId { get; init; }
 
         public int Season { get; init; }
+
+        public string Setting { get; init; } = "";
 
         public List<int> Cards { get; init; } = [];
 
@@ -80,6 +85,22 @@ public class ShopDriftTests
         Replay(fixture.CardScenarios, fixture.GtlVersion, withCards: true);
     }
 
+    /// <summary>
+    /// Settings with their own forced layout and ALL five shared-pool layouts, against the game's sim. The engine's slug is chosen from the
+    /// scenario's layout profile (a setting whose ForceLayoutId matches, else the shared-pool "normal").
+    /// </summary>
+    [Fact]
+    public void EngineMatchesGameShopSimForEverySettingAndPoolLayout()
+    {
+        var fixture = LoadFixture();
+        if (fixture is null || fixture.SettingScenarios.Count == 0)
+        {
+            return; // fixture predates GTL 1.14.25
+        }
+
+        Replay(fixture.SettingScenarios, fixture.GtlVersion, withCards: false);
+    }
+
     private static void Replay(List<Scenario> scenarios, string? gtlVersion, bool withCards)
     {
         var repo = new GameDataRepository(Path.Combine(AppContext.BaseDirectory, "data", "settings"));
@@ -89,7 +110,8 @@ public class ShopDriftTests
         foreach (var sc in scenarios)
         {
             var seed = new Seed(sc.Seed);
-            var profile = repo.ResolveLayoutProfile("normal", seed);
+            var slug = repo.ListSettings().FirstOrDefault(x => repo.GetSetting(x.Slug).ForceLayoutId == sc.ProfileId)?.Slug ?? "normal";
+            var profile = repo.ResolveLayoutProfile(slug, seed);
             var kitchen = new KitchenApplianceState(StartingKitchenBuilder.Build(repo, profile.RequiredApplianceIds, [sc.DishId]));
             ShopMenuContext menu;
             IReadOnlySet<int>? staples = null;
@@ -113,7 +135,7 @@ public class ShopDriftTests
             }
 
             var sim = new ShopDaySimulator(repo, seed, kitchen, staples, sc.Season, menu, extraBlueprints, upgradedChances, randomPrices, extraStarting);
-            var label = withCards ? $"{sc.Seed}/{sc.Dish}+cards[{string.Join(",", sc.Cards)}]" : $"{sc.Seed}/{sc.Dish}/season{sc.Season}";
+            var label = withCards ? $"{sc.Seed}/{sc.Dish}+cards[{string.Join(",", sc.Cards)}]" : $"{slug}/{sc.Seed}/{sc.Dish}/season{sc.Season}";
 
             for (var day = 1; day <= sc.Days.Count; day++)
             {
