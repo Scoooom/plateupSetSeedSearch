@@ -10,14 +10,15 @@
 //           "on" / "off"   force animation on or off (decorations stay visible, just still, when off)
 (function () {
   const STORAGE_KEY = "plateup:sitePrefs";
+  // [value, label, icon]
   const DECOR_CHOICES = [
-    ["auto", "Follow the date"],
-    ["off", "Off"],
-    ["christmas", "Winter"],
-    ["halloween", "Halloween"],
+    ["auto", "Follow the date", "\u{1F4C5}"],
+    ["off", "Off", "\u{1F6AB}"],
+    ["christmas", "Winter", "\u{2744}\u{FE0F}"],
+    ["halloween", "Halloween", "\u{1F383}"],
   ];
   const MOTION_CHOICES = [
-    ["auto", "Follow my device"],
+    ["auto", "Auto"],
     ["on", "On"],
     ["off", "Off"],
   ];
@@ -165,13 +166,24 @@
     panel.setAttribute("aria-label", "Site settings");
     panel.hidden = true;
 
-    const addGroup = (legend, name, choices, hint) => {
+    const title = document.createElement("div");
+    title.className = "ss-title";
+    title.textContent = "Site settings";
+    panel.appendChild(title);
+
+    // One group of radio inputs, drawn as option tiles (icon + label) or as a segmented control. The real <input type="radio"> stays in the
+    // DOM (visually hidden) so arrow keys / focus / screen readers behave like a normal radio group.
+    const addGroup = (legend, name, choices, hint, variant) => {
       const fieldset = document.createElement("fieldset");
       const lg = document.createElement("legend");
       lg.textContent = legend;
       fieldset.appendChild(lg);
-      for (const [value, label] of choices) {
+
+      const options = document.createElement("div");
+      options.className = variant === "tiles" ? "ss-grid" : "ss-seg";
+      for (const [value, label, icon] of choices) {
         const row = document.createElement("label");
+        row.className = "ss-option";
         const input = document.createElement("input");
         input.type = "radio";
         input.name = `site-${name}`;
@@ -182,9 +194,22 @@
           save();
           renderDecor();
         });
-        row.append(input, document.createTextNode(` ${label}`));
-        fieldset.appendChild(row);
+        const face = document.createElement("span");
+        face.className = "ss-face";
+        if (icon) {
+          const ic = document.createElement("span");
+          ic.className = "ss-icon";
+          ic.setAttribute("aria-hidden", "true");
+          ic.textContent = icon;
+          face.appendChild(ic);
+        }
+        const text = document.createElement("span");
+        text.textContent = label;
+        face.appendChild(text);
+        row.append(input, face);
+        options.appendChild(row);
       }
+      fieldset.appendChild(options);
       if (hint) {
         const p = document.createElement("p");
         p.className = "site-settings-hint";
@@ -194,8 +219,8 @@
       panel.appendChild(fieldset);
     };
 
-    addGroup("Seasonal theme", "decor", DECOR_CHOICES, "Winter around Christmas, Halloween around Halloween: colours, scenery, falling snow or embers and bats.");
-    addGroup("Animation", "motion", MOTION_CHOICES, "Snow, embers, bats and flickering lights stay still when this is off.");
+    addGroup("Seasonal theme", "decor", DECOR_CHOICES, "Winter around Christmas, Halloween around Halloween: colours, scenery, falling snow or embers and bats.", "tiles");
+    addGroup("Animation", "motion", MOTION_CHOICES, "Auto follows your device\u2019s reduce-motion setting. Off keeps everything still.", "seg");
 
     const toggle = (open) => {
       panel.hidden = !open;

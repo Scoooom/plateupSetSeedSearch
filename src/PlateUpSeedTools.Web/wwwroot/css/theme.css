@@ -1527,21 +1527,31 @@ button[type="submit"]:hover {
 
 .site-settings-panel {
   position: absolute;
-  top: calc(100% + 0.4rem);
+  top: calc(100% + 0.5rem);
   right: 1.5rem;
   z-index: 30;
-  width: min(300px, calc(100vw - 2rem));
-  padding: 0.9rem 1rem;
+  width: min(320px, calc(100vw - 2rem));
+  padding: 1rem 1.1rem 1.1rem;
   background: var(--panel);
   border: 1px solid var(--panel-border);
-  border-radius: 8px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  border-radius: 14px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+}
+
+.ss-title {
+  margin: 0 0 0.85rem;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid var(--panel-border);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
 }
 
 .site-settings-panel fieldset {
-  margin: 0 0 0.8rem;
+  margin: 0 0 1.1rem;
   padding: 0;
   border: 0;
+  min-width: 0;
 }
 
 .site-settings-panel fieldset:last-child {
@@ -1550,22 +1560,122 @@ button[type="submit"]:hover {
 
 .site-settings-panel legend {
   padding: 0;
-  margin-bottom: 0.3rem;
+  margin-bottom: 0.55rem;
+  color: var(--text-muted);
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
-.site-settings-panel label {
+/* A visually hidden real radio + a styled face; the checked / focus states come from the sibling selector. */
+.ss-option {
+  position: relative;
   display: block;
-  padding: 0.15rem 0;
-  font-size: 0.9rem;
   cursor: pointer;
 }
 
+.ss-option input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.ss-face {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.ss-option:hover .ss-face {
+  color: var(--text);
+}
+
+.ss-option input:focus-visible + .ss-face {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
+}
+
+/* Theme: 2 x 2 tiles with a big icon. */
+.ss-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.ss-grid .ss-option {
+  display: flex;
+}
+
+.ss-grid .ss-face {
+  flex: 1;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.7rem 0.4rem;
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  text-align: center;
+}
+
+.ss-grid .ss-icon {
+  font-size: 1.45rem;
+  line-height: 1.2;
+}
+
+.ss-grid .ss-option:hover .ss-face {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.ss-grid input:checked + .ss-face {
+  color: var(--text);
+  border-color: var(--accent);
+  background: rgba(224, 121, 60, 0.18);
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  box-shadow: 0 0 0 1px var(--accent) inset;
+}
+
+/* Animation: a segmented control. */
+.ss-seg {
+  display: flex;
+  padding: 3px;
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.ss-seg .ss-option {
+  flex: 1;
+}
+
+.ss-seg .ss-face {
+  padding: 0.4rem 0.5rem;
+  border-radius: 999px;
+}
+
+.ss-seg input:checked + .ss-face {
+  background: var(--accent);
+  color: #1b1410;
+}
+
 .site-settings-hint {
-  margin: 0.3rem 0 0;
+  margin: 0.6rem 0 0;
   color: var(--text-muted);
   font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+@media (max-width: 640px) {
+  .site-settings-panel {
+    right: 1rem;
+  }
 }
 
 .season-deco {
