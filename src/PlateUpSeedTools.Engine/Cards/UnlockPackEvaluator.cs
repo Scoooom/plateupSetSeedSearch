@@ -137,7 +137,7 @@ public static class UnlockPackEvaluator
 
         var filter = pack.Filter ?? throw new InvalidOperationException($"Modular pack '{pack.Name}' has no Filter");
         var selector = pack.Selector ?? throw new InvalidOperationException($"Modular pack '{pack.Name}' has no Selector");
-        var candidates = CandidateSource(repo, selector)
+        var candidates = CandidateSource(repo, pack, selector)
             .Where(c => !ShouldBlockCard(repo, c, currentCards, request, AsCumulativeCopyFilter(filter)))
             .ToList();
 
@@ -178,6 +178,7 @@ public static class UnlockPackEvaluator
         IgnoreBlocksOtherFood = filter.IgnoreBlocksOtherFood,
         IgnoreFilterByHasMain = filter.IgnoreFilterByHasMain,
         TreatSpecificFranchiseTierAsCumulativeCopy = true,
+        AllowedDishTypes = filter.AllowedDishTypes,
     };
 
     /// <summary>
@@ -187,10 +188,25 @@ public static class UnlockPackEvaluator
     /// case that genuinely needs an explicit candidate source: Sets is a KitchenData.UnlockSetFixed
     /// literal list of specific card IDs, not filterable by group at all.
     /// </summary>
-    private static IEnumerable<UnlockData> CandidateSource(GameDataRepository repo, SelectorData selector) =>
+    private static IEnumerable<UnlockData> CandidateSource(GameDataRepository repo, UnlockPackData pack, SelectorData selector) =>
         selector.Kind == "forcedCard"
             ? (selector.FixedCardIds ?? throw new InvalidOperationException("forcedCard selector has no FixedCardIds")).Select(repo.GetUnlock)
-            : repo.AllUnlocksOrderedById;
+            : pack.CandidateSets is { } sets
+                ? sets.SelectMany(set => CandidatesOfSet(repo, set)).OrderBy(u => u.Id)
+            : pack.FixedCandidateIds is { } fixedIds
+                // Real GetCardSet returns the set's list, then .OrderBy(ID) (ModularUnlockPack.GetCardSet).
+                ? fixedIds.Select(repo.GetUnlock).OrderBy(u => u.Id)
+                : repo.AllUnlocksOrderedById.Where(u => !u.ModOnly);
+
+    private const int SpecialGroup = 6;
+    private const int HalloweenTrickCardType = 5; // KitchenData.CardType.HalloweenTrick
+
+    private static IEnumerable<UnlockData> CandidatesOfSet(GameDataRepository repo, CandidateSetData set) => set.Kind switch
+    {
+        "group" => repo.AllUnlocksOrderedById.Where(u => !u.ModOnly && u.UnlockGroup == set.Group),
+        "halloween" => repo.AllUnlocksOrderedById.Where(u => !u.ModOnly && u.UnlockGroup == SpecialGroup && u.CardType == HalloweenTrickCardType),
+        _ => throw new InvalidOperationException($"Unknown candidate set kind '{set.Kind}'"),
+    };
 
     // --- UnlockSelector*.GetOptions, membership-only variants (no RNG index pick) ---
 
@@ -239,7 +255,7 @@ public static class UnlockPackEvaluator
     {
         var filter = pack.Filter ?? throw new InvalidOperationException($"Modular pack '{pack.Name}' has no Filter");
         var selector = pack.Selector ?? throw new InvalidOperationException($"Modular pack '{pack.Name}' has no Selector");
-        var candidates = CandidateSource(repo, selector)
+        var candidates = CandidateSource(repo, pack, selector)
             .Where(c => !ShouldBlockCard(repo, c, currentCards, request, filter))
             .ToList();
 
@@ -356,6 +372,14 @@ public static class UnlockPackEvaluator
 
     private static bool ShouldBlockCard(GameDataRepository repo, UnlockData candidate, HashSet<int> currentCards, UnlockRequest request, FilterData filter)
     {
+        // FilterByDish (AllowIfOnList=true): non-Dish unlocks are blocked outright, dishes only if
+        // their type is listed. Order vs FilterBasic is irrelevant - the real filters are OR-ed.
+        if (filter.AllowedDishTypes is { } allowedTypes
+            && (candidate.Kind != "Dish" || candidate.DishType is not int dishType || !allowedTypes.Contains(dishType)))
+        {
+            return true;
+        }
+
         if (!filter.IgnoreUnlockability && !candidate.IsUnlockable)
         {
             return true;

@@ -30,6 +30,7 @@ var settingsToExtract = new (string SettingAssetName, string Slug)[]
     ("Banquet Setting.asset", "banquet-hall"),
     ("Santa Workshop Setting.asset", "santa-workshop"),
     ("2310 Witch Hut.asset", "witch-hut"),
+    ("Upton Setting.asset", "upton-abbey"),
 };
 
 var indexEntries = new List<(string Slug, string DisplayName, int Id)>();

@@ -43,7 +43,7 @@ public class CardDrawSimulatorGroundTruthTests
         (15, 1618418478, 1173444265), // Bootstrapping / Wash Basin
     ];
 
-    [Fact]
+    [Fact(Skip = "Pre-1.6 capture: the 1.6 card pool/pack-order changes invalidate these exact offers; needs a 1.6 recapture under the same conditions (heat/franchise/reroll). Base 1.6 behavior is pinned by CardSweep16GroundTruthTests.")]
     public void MatchesRealCapturedCardSequence()
     {
         var repo = new GameDataRepository(Path.Combine(AppContext.BaseDirectory, "data", "settings"));
@@ -75,7 +75,7 @@ public class CardDrawSimulatorGroundTruthTests
     /// mid-sequence picks - see game-domain-knowledge.md's "Franchise tier / carryover cards"
     /// section, now confirmed rather than inferred.
     /// </summary>
-    [Fact]
+    [Fact(Skip = "Pre-1.6 capture: the 1.6 card pool/pack-order changes invalidate these exact offers; needs a 1.6 recapture under the same conditions (heat/franchise/reroll). Base 1.6 behavior is pinned by CardSweep16GroundTruthTests.")]
     public void MatchesRealFranchiseCapture()
     {
         var repo = new GameDataRepository(Path.Combine(AppContext.BaseDirectory, "data", "settings"));
@@ -134,7 +134,7 @@ public class CardDrawSimulatorGroundTruthTests
     /// assumed to be what a single reroll always produces) pair. See SeedSearcher's AllowRerollPerDay
     /// doc comment for the fix this pins.
     /// </summary>
-    [Fact]
+    [Fact(Skip = "Pre-1.6 capture: the 1.6 card pool/pack-order changes invalidate these exact offers; needs a 1.6 recapture under the same conditions (heat/franchise/reroll). Base 1.6 behavior is pinned by CardSweep16GroundTruthTests.")]
     public void MatchesRealMultiRerollCapture()
     {
         var repo = new GameDataRepository(Path.Combine(AppContext.BaseDirectory, "data", "settings"));
@@ -186,7 +186,7 @@ public class CardDrawSimulatorGroundTruthTests
     /// instead of the real 8 and desyncing every later day's RNG-consumption-driven offer. See
     /// game-domain-knowledge.md's "Franchise tier / carryover cards" section.
     /// </summary>
-    [Fact]
+    [Fact(Skip = "Pre-1.6 capture: the 1.6 card pool/pack-order changes invalidate these exact offers; needs a 1.6 recapture under the same conditions (heat/franchise/reroll). Base 1.6 behavior is pinned by CardSweep16GroundTruthTests.")]
     public void MatchesRealAutumnFranchiseCapture()
     {
         const int turkeyId = 1551533879;
@@ -262,7 +262,7 @@ public class CardDrawSimulatorGroundTruthTests
     /// as Unlock1, matching what real DIDN'T pick that day) - not independently useful as a
     /// regression pin without also modelling the day-12 slot-2 pick.
     /// </summary>
-    [Fact]
+    [Fact(Skip = "Pre-1.6 capture: the 1.6 card pool/pack-order changes invalidate these exact offers; needs a 1.6 recapture under the same conditions (heat/franchise/reroll). Base 1.6 behavior is pinned by CardSweep16GroundTruthTests.")]
     public void MatchesRealAutumnFranchiseDayNineCapture()
     {
         const int turkeyId = 1551533879;

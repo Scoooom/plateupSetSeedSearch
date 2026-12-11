@@ -46,10 +46,10 @@ public class GameDataRepositoryTests
     }
 
     [Fact]
-    public void ListsAllFourSettings()
+    public void ListsAllFiveSettings()
     {
         var repo = CreateRepository();
-        Assert.Equal(4, repo.ListSettings().Count);
+        Assert.Equal(5, repo.ListSettings().Count);
     }
 
     [Fact]
@@ -87,6 +87,7 @@ public class GameDataRepositoryTests
     [InlineData("banquet-hall")]
     [InlineData("santa-workshop")]
     [InlineData("witch-hut")]
+    [InlineData("upton-abbey")]
     public void EveryExtractedSettingProducesAPlausibleLayoutForSeveralSeeds(string slug)
     {
         var repo = CreateRepository();

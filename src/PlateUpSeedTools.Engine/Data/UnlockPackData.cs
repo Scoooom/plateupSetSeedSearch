@@ -31,6 +31,31 @@ public sealed class UnlockPackData
     public SorterEncourageCardData? SorterEncourageCard { get; init; }
 
     public FilterData? Filter { get; init; }
+
+    /// <summary>
+    /// Port of a ModularUnlockPack whose Sets is a UnlockSetFixed (a literal card list) rather than
+    /// UnlockSetAutomatic (every Unlock). New in PlateUp 1.6 for "Theme Cards Pack" (Affordable/
+    /// Charming/Exclusive/Formal only; byte-verified against the 1.6 asset, the 1.5 asset was
+    /// Automatic). Null = Automatic (the default and every other pack). "forcedCard" selectors keep
+    /// using SelectorData.FixedCardIds instead - this is for packs that still select normally
+    /// (e.g. groupChoice) but only from a fixed pool.
+    /// </summary>
+    public List<int>? FixedCandidateIds { get; init; }
+
+    /// <summary>
+    /// Port of a ModularUnlockPack whose Sets list uses UnlockSetGroup / UnlockSetHalloween instead of
+    /// UnlockSetAutomatic. The candidate pool is the CONCATENATION of each set's cards (not
+    /// de-duplicated, like the original's AddRange), then ordered by ID. Null = Automatic.
+    /// </summary>
+    public List<CandidateSetData>? CandidateSets { get; init; }
+}
+
+/// <summary>"group" = UnlockSetGroup (every Unlock with UnlockGroup == Group); "halloween" = UnlockSetHalloween (UnlockGroup.Special with CardType.HalloweenTrick).</summary>
+public sealed class CandidateSetData
+{
+    public required string Kind { get; init; }
+
+    public int? Group { get; init; }
 }
 
 /// <summary>Port of UnlockSelectorGroupChoice/AnyFromGroup/MenuPhase/ForcedCard config - Kind picks which.</summary>
@@ -151,4 +176,14 @@ public sealed class FilterData
     /// path, which must keep the exact-match rule to stay ground-truth-correct.
     /// </summary>
     public bool TreatSpecificFranchiseTierAsCumulativeCopy { get; init; }
+
+    /// <summary>
+    /// Port of KitchenData.FilterByDish (new in PlateUp 1.6) with AllowIfOnList=true, which every
+    /// currently-known user (Upton Abbey's "Upton Cards - Mains"/"- Sides") sets. Null (the default,
+    /// and every pre-1.6 pack) = no such filter. Non-null = block every candidate that is NOT a Dish
+    /// whose DishType is in this list (FilterByDish blocks all non-Dish unlocks outright). A pack
+    /// that ever uses AllowIfOnList=false would need an explicit flag here - none does yet.
+    /// Optional (not `required`) so every existing packs.json Filter blob keeps deserializing.
+    /// </summary>
+    public List<int>? AllowedDishTypes { get; init; }
 }

@@ -332,6 +332,10 @@ public static class CardExtractor
         var dumplingsId = FindId("Dumplings_0.asset");
         var mandarinId = FindId("Mandarin.asset");
         var bambooId = FindId("Bamboo.asset");
+        // January Cards' asset references FOUR cards, not three (Dumplings_0, Mandarin, Bamboo AND
+        // "Stir Fry - Base_1"); the first decode missed the fourth. Found from a real 1.6 sweep: a Lake
+        // run (Salad start) only matched once Stir Fry was added to the encourage list.
+        var stirFryBaseId = FindId("Stir Fry - Base_1.asset");
 
         // santa-workshop's Christmas Pack, decoded (previously URGENT/blocking - see
         // project-history.md and game-domain-knowledge.md's "Christmas Special Card" notes for the
@@ -352,6 +356,27 @@ public static class CardExtractor
         var februaryPackId = FindId("February Pack.asset");
         var februarySpecialCardId = FindId("February Special Card.asset");
         var couplesId = FindId("Couples.asset");
+
+        // Upton Abbey's pack (PlateUp 1.6), decoded the same way (UTF-16LE field scan of the Odin
+        // blobs). Composite try-order read from the asset's Packs list: Franchise, Theme-on-Day-5,
+        // Sides, Mains. Sides/Mains are byte-identical siblings (selector groupChoice 1/1, regular,
+        // DayInterval=2, DayMin=1, DayMax/TierRequired=-1, Sorters=[Shuffle, Priority(0.5,
+        // requirements=true, groups [6], dishTypes [1,2])] - i.e. StandardPriority(0.5) - and
+        // FilterBasic with AllowBaseDishes=true) differing only in DayOffset (Sides 1, Mains 0 -
+        // so they alternate) and their new-in-1.6 FilterByDish AllowIfOnList=true type list:
+        // Sides = [Extra 2, Side 3, Starter 4, Dessert 5], Mains = [Main 1, Base 0]. Theme-on-Day-5
+        // is a forcedCard (UnlockSetFixed -> "Upton Theme - Refined") on Once Day=5 with EMPTY Filter
+        // and Sorters lists (no FilterBasic class name appears in its blob at all), modeled as an
+        // all-ignore filter + omitted sorterPriority (no RNG draws), same as Christmas Special Card.
+        // PlateUp 1.6: Theme Cards Pack's Sets changed from UnlockSetAutomatic (every unlock) to an
+        // UnlockSetFixed of exactly these four theme cards (byte-verified; the 1.5 blob had no
+        // referenced objects). See UnlockPackData.FixedCandidateIds.
+        var themeFixedIds = new[] { FindId("Affordable.asset"), FindId("Charming.asset"), FindId("Exclusive.asset"), FindId("Formal.asset") };
+        var uptonPackId = FindId("Upton Card Pack.asset");
+        var uptonDay5Id = FindId("Upton Theme on Day 5.asset");
+        var uptonSidesId = FindId("Upton Cards - Sides.asset");
+        var uptonMainsId = FindId("Upton Cards - Mains.asset");
+        var uptonRefinedId = FindId("Upton Theme - Refined.asset");
 
         // Default UnlockSorterPriority config shared by most packs: PriorityProbability=0.5,
         // PrioritiseRequirements=true, Groups=[6], DishTypes=[1,2] - byte-verified directly from the
@@ -398,19 +423,25 @@ public static class CardExtractor
             ignoreFilterByHasMain,
         };
 
+        // PlateUp 1.6 RUNTIME ORDER (ground truth, GTL v1.14.1 sweep 2026-12-10): in every composite the
+        // Theme Cards Pack is tried directly after the Franchise pack, even though the exported 1.6
+        // assets still list it later (Default: Franchise,Normal,Theme in the asset, Franchise,Theme,
+        // Normal at runtime). The cause isn't in the decompiled game code; the order below is taken from
+        // the real per-pack call sequence, not the asset. Pre-1.6 the asset order was the real order.
         var packs = new Dictionary<string, object>
         {
-            [defaultCompositeId.ToString()] = new { name = "Default Composite Pack", type = "composite", subPackIds = new[] { franchiseId, normalId, themeId } },
+            [defaultCompositeId.ToString()] = new { name = "Default Composite Pack", type = "composite", subPackIds = new[] { franchiseId, themeId, normalId } },
             [marchPackId.ToString()] = new { name = "March Pack", type = "composite", subPackIds = new[] { franchiseId, themeId, marchCardsId } },
-            [junePackId.ToString()] = new { name = "June Pack", type = "composite", subPackIds = new[] { franchiseId, juneCardsId, themeId } },
-            [halloweenPackId.ToString()] = new { name = "Halloween Pack", type = "composite", subPackIds = new[] { franchiseId, halloweenCardsId, themeId, normalId } },
-            [autumnPackId.ToString()] = new { name = "Autumn Pack", type = "composite", subPackIds = new[] { franchiseId, autumnDishCardsId, themeId, normalId } },
-            [januaryPackId.ToString()] = new { name = "January Pack", type = "composite", subPackIds = new[] { franchiseId, januaryCardsId, themeId } },
-            [christmasPackId.ToString()] = new { name = "Christmas Pack", type = "composite", subPackIds = new[] { christmasSpecialCardId, franchiseId, normalId, themeId } },
+            [junePackId.ToString()] = new { name = "June Pack", type = "composite", subPackIds = new[] { franchiseId, themeId, juneCardsId } },
+            [halloweenPackId.ToString()] = new { name = "Halloween Pack", type = "composite", subPackIds = new[] { franchiseId, themeId, halloweenCardsId, normalId } },
+            [autumnPackId.ToString()] = new { name = "Autumn Pack", type = "composite", subPackIds = new[] { franchiseId, themeId, autumnDishCardsId, normalId } },
+            [januaryPackId.ToString()] = new { name = "January Pack", type = "composite", subPackIds = new[] { franchiseId, themeId, januaryCardsId } },
+            [christmasPackId.ToString()] = new { name = "Christmas Pack", type = "composite", subPackIds = new[] { christmasSpecialCardId, franchiseId, themeId, normalId } },
             // Order confirmed from the asset directly (Packs list): Franchise/Normal/Theme come
             // FIRST here, February Special Card LAST - the opposite try-order from Christmas Pack,
             // where its special card is first. Don't assume symmetry between the two.
-            [februaryPackId.ToString()] = new { name = "February Pack", type = "composite", subPackIds = new[] { franchiseId, normalId, themeId, februarySpecialCardId } },
+            [februaryPackId.ToString()] = new { name = "February Pack", type = "composite", subPackIds = new[] { franchiseId, themeId, normalId, februarySpecialCardId } },
+            [uptonPackId.ToString()] = new { name = "Upton Card Pack", type = "composite", subPackIds = new[] { franchiseId, uptonDay5Id, uptonSidesId, uptonMainsId } },
             [franchiseId.ToString()] = new
             {
                 name = "Franchise Cards Pack", type = "modular",
@@ -434,6 +465,7 @@ public static class CardExtractor
                 condition = new { kind = "guarantee", minDay = 5, minTier = -1, guaranteedGroup = 3 },
                 sorterPriority = StandardPriority(0.5),
                 filter = DefaultFilter(),
+                fixedCandidateIds = themeFixedIds,
             },
             [marchCardsId.ToString()] = new
             {
@@ -470,6 +502,8 @@ public static class CardExtractor
             [juneCardsId.ToString()] = new
             {
                 name = "June Cards", type = "modular",
+                // Sets = [UnlockSetGroup(Dish=1), UnlockSetGroup(Generic=0)] - NOT every unlock.
+                candidateSets = new object[] { new { kind = "group", group = 1 }, new { kind = "group", group = 0 } },
                 selector = new { kind = "groupChoice", group1 = 1, group2 = 0 },
                 condition = new { kind = "regular", dayInterval = 3, dayOffset = 0, dayMin = 1, dayMax = -1, tierRequired = -1 },
                 // Genuine exception to StandardPriority's [6]/[1,2] default - byte-verified empty here.
@@ -479,6 +513,8 @@ public static class CardExtractor
             [halloweenCardsId.ToString()] = new
             {
                 name = "Halloween Cards", type = "modular",
+                // Sets = [UnlockSetHalloween] = UnlockGroup.Special + CardType.HalloweenTrick only.
+                candidateSets = new object[] { new { kind = "halloween" } },
                 selector = new { kind = "groupChoice", group1 = 6, group2 = 6 },
                 condition = new { kind = "regular", dayInterval = 7, dayOffset = 0, dayMin = 0, dayMax = -1, tierRequired = -1 },
                 sorterPriority = StandardPriority(0.5, prioritiseRequirements: false),
@@ -499,7 +535,7 @@ public static class CardExtractor
                 selector = new { kind = "groupChoice", group1 = 1, group2 = 1 },
                 condition = new { kind = "regular", dayInterval = 3, dayOffset = 0, dayMin = 1, dayMax = -1, tierRequired = -1 },
                 sorterPriority = StandardPriority(0.5, prioritiseRequirements: false),
-                sorterEncourageCard = StandardEncourageCard(dumplingsId, mandarinId, bambooId),
+                sorterEncourageCard = StandardEncourageCard(dumplingsId, mandarinId, bambooId, stirFryBaseId),
                 filter = DefaultFilter(allowBaseDishes: true),
             },
             [christmasSpecialCardId.ToString()] = new
@@ -524,6 +560,58 @@ public static class CardExtractor
                     allowBaseDishes = false,
                     ignoreBlocksOtherFood = false,
                     ignoreFilterByHasMain = false,
+                },
+            },
+            [uptonDay5Id.ToString()] = new
+            {
+                name = "Upton Theme on Day 5", type = "modular",
+                selector = new { kind = "forcedCard", fixedCardIds = new[] { uptonRefinedId } },
+                condition = new { kind = "once", day = 5 },
+                filter = new
+                {
+                    ignoreUnlockability = true,
+                    ignoreFranchiseTier = true,
+                    ignoreDuplicateFilter = true,
+                    ignoreRequirements = true,
+                    allowBaseDishes = true,
+                    ignoreBlocksOtherFood = true,
+                    ignoreFilterByHasMain = true,
+                },
+            },
+            [uptonSidesId.ToString()] = new
+            {
+                name = "Upton Cards - Sides", type = "modular",
+                selector = new { kind = "groupChoice", group1 = 1, group2 = 1 },
+                condition = new { kind = "regular", dayInterval = 2, dayOffset = 1, dayMin = 1, dayMax = -1, tierRequired = -1 },
+                sorterPriority = StandardPriority(0.5),
+                filter = new
+                {
+                    ignoreUnlockability = false,
+                    ignoreFranchiseTier = false,
+                    ignoreDuplicateFilter = false,
+                    ignoreRequirements = false,
+                    allowBaseDishes = true,
+                    ignoreBlocksOtherFood = false,
+                    ignoreFilterByHasMain = false,
+                    allowedDishTypes = new[] { 2, 3, 4, 5 },
+                },
+            },
+            [uptonMainsId.ToString()] = new
+            {
+                name = "Upton Cards - Mains", type = "modular",
+                selector = new { kind = "groupChoice", group1 = 1, group2 = 1 },
+                condition = new { kind = "regular", dayInterval = 2, dayOffset = 0, dayMin = 1, dayMax = -1, tierRequired = -1 },
+                sorterPriority = StandardPriority(0.5),
+                filter = new
+                {
+                    ignoreUnlockability = false,
+                    ignoreFranchiseTier = false,
+                    ignoreDuplicateFilter = false,
+                    ignoreRequirements = false,
+                    allowBaseDishes = true,
+                    ignoreBlocksOtherFood = false,
+                    ignoreFilterByHasMain = false,
+                    allowedDishTypes = new[] { 1, 0 },
                 },
             },
             [februarySpecialCardId.ToString()] = new

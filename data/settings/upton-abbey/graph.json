@@ -1,0 +1,232 @@
+{
+  "outputNodeId": "7ca9727cb7ae9344ba87c0573fc674ac",
+  "nodes": [
+    {
+      "id": "52777a4dfb04f8f44bae57ca254acc94",
+      "type": "Room Grid",
+      "input": null,
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {
+        "Width": 10,
+        "Height": 6,
+        "Type": 3,
+        "SetType": 1
+      }
+    },
+    {
+      "id": "7ca9727cb7ae9344ba87c0573fc674ac",
+      "type": "Output",
+      "input": "e198d5ffac5c074438d30e591b4752b8",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {}
+    },
+    {
+      "id": "b28ad1f33f26ffb44bfd371d6cfac6dd",
+      "type": "Pad With Room",
+      "input": "52777a4dfb04f8f44bae57ca254acc94",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {
+        "Type": 1,
+        "Above": 0,
+        "Left": 5,
+        "Right": 0,
+        "Below": 0
+      }
+    },
+    {
+      "id": "a101651d389ae5d49bbd2f481cd13583",
+      "type": "Split Rooms",
+      "input": "b28ad1f33f26ffb44bfd371d6cfac6dd",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {
+        "UniformX": 0,
+        "UniformY": 0,
+        "RandomX": 0,
+        "RandomY": 2
+      }
+    },
+    {
+      "id": "73cedc121f2857149a4ffc29e2c22e3c",
+      "type": "Recentre Layout",
+      "input": "dba522c68474de3438fddd7e4b15caaf",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {}
+    },
+    {
+      "id": "dba522c68474de3438fddd7e4b15caaf",
+      "type": "Pad With Room",
+      "input": "a101651d389ae5d49bbd2f481cd13583",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {
+        "Type": 2,
+        "Above": 0,
+        "Left": 0,
+        "Right": 0,
+        "Below": 5
+      }
+    },
+    {
+      "id": "403d323d94f0ab940b9092e24ad18288",
+      "type": "Find All Features",
+      "input": "73cedc121f2857149a4ffc29e2c22e3c",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {
+        "Feature": 0
+      }
+    },
+    {
+      "id": "72106440300195c47bf08816181fb20c",
+      "type": "Filter Adjacent Pair",
+      "input": "f2ade3cc609943b4887e139165e17c95",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {}
+    },
+    {
+      "id": "f2ade3cc609943b4887e139165e17c95",
+      "type": "Filter By Room",
+      "input": "ad2d585c886d4f24b9d2b876811eaab8",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {
+        "RemoveMode": 0,
+        "Type1": 2,
+        "FilterSecond": 1,
+        "Type2": 3
+      }
+    },
+    {
+      "id": "ad2d585c886d4f24b9d2b876811eaab8",
+      "type": "Filter By Free Space",
+      "input": "403d323d94f0ab940b9092e24ad18288",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {}
+    },
+    {
+      "id": "52f55049d62e8714b9b89ded75473d5a",
+      "type": "Filter By Room",
+      "input": "ad2d585c886d4f24b9d2b876811eaab8",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {
+        "RemoveMode": 0,
+        "Type1": 1,
+        "FilterSecond": 1,
+        "Type2": 3
+      }
+    },
+    {
+      "id": "945f038de5c811448b6d44bbf029b599",
+      "type": "Filter One Per Pair",
+      "input": "52f55049d62e8714b9b89ded75473d5a",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {}
+    },
+    {
+      "id": "f4393d2c42d6c9a48b773afe6e005171",
+      "type": "Filter By Room",
+      "input": "403d323d94f0ab940b9092e24ad18288",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {
+        "RemoveMode": 0,
+        "Type1": 1,
+        "FilterSecond": 1,
+        "Type2": 3
+      }
+    },
+    {
+      "id": "92d5aa08638538048b0c227fa711d49a",
+      "type": "Switch Features",
+      "input": "f4393d2c42d6c9a48b773afe6e005171",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {
+        "SetToFeature": 2
+      }
+    },
+    {
+      "id": "13a7a5aa998e31f4d984f37ee3f33ce8",
+      "type": "Switch Features",
+      "input": "945f038de5c811448b6d44bbf029b599",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {
+        "SetToFeature": 1
+      }
+    },
+    {
+      "id": "cc61878d084ce39479a31540acb0b884",
+      "type": "Switch Features",
+      "input": "72106440300195c47bf08816181fb20c",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {
+        "SetToFeature": 1
+      }
+    },
+    {
+      "id": "60fee3f2af77bbb4e865055d0faeb895",
+      "type": "Create Double Doors Vertical",
+      "input": "cc61878d084ce39479a31540acb0b884",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {}
+    },
+    {
+      "id": "5bb36596de6cba841b047d9f018dc74b",
+      "type": "Append Features",
+      "input": "60fee3f2af77bbb4e865055d0faeb895",
+      "appendFrom": [
+        "13a7a5aa998e31f4d984f37ee3f33ce8",
+        "92d5aa08638538048b0c227fa711d49a",
+        "ec4223f85574f1648a6baa4c8ce64059"
+      ],
+      "fixSeed": 0,
+      "params": {}
+    },
+    {
+      "id": "e198d5ffac5c074438d30e591b4752b8",
+      "type": "Create Front Door",
+      "input": "5bb36596de6cba841b047d9f018dc74b",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {
+        "Type": 2,
+        "ForceFirstHalf": 1
+      }
+    },
+    {
+      "id": "f622509b0ca06e44d9c5cce6e4faf31b",
+      "type": "Filter By Room",
+      "input": "ad2d585c886d4f24b9d2b876811eaab8",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {
+        "RemoveMode": 0,
+        "Type1": 1,
+        "FilterSecond": 1,
+        "Type2": 2
+      }
+    },
+    {
+      "id": "ec4223f85574f1648a6baa4c8ce64059",
+      "type": "Switch Features",
+      "input": "f622509b0ca06e44d9c5cce6e4faf31b",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {
+        "SetToFeature": 2
+      }
+    }
+  ]
+}

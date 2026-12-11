@@ -57,6 +57,7 @@ internal static class ModDefinedData
             ["isSpecificFranchiseTier"] = false, ["blocksAllOtherFood"] = false,
             ["allowedFoodIds"] = new JsonArray(), ["requiresIds"] = new JsonArray(), ["blockedByIds"] = new JsonArray(),
             ["heatCardDisplayedNumber"] = 0, ["dishType"] = null, ["menuPhases"] = null,
+            ["modOnly"] = true,
         });
         File.WriteAllText(path, unlocks.ToJsonString(Options));
     }

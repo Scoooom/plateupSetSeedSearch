@@ -46,6 +46,14 @@ public sealed class UnlockData
     /// <summary>Distinct MenuPhase values (Starter=0, Main=1, Dessert=2, Side=3, Complete=4) this dish's ResultingMenuItems provide - only set when Kind == "Dish".</summary>
     public List<int>? MenuPhases { get; init; }
 
+    /// <summary>
+    /// True for cards defined by a Workshop mod, not the base game (currently only Autumn Rush). They
+    /// are granted explicitly (e.g. as a schedule's starting card) and must NEVER be a candidate in a
+    /// nightly draw pool: the shuffle covers every candidate, so one extra card silently shifts every
+    /// later pick and breaks parity with the real game for vanilla settings.
+    /// </summary>
+    public bool ModOnly { get; init; }
+
     public bool IsBaseDish => Kind == "Dish" && DishType == 0;
 
     public bool ProvidesPhase(int phase) => MenuPhases?.Contains(phase) ?? false;

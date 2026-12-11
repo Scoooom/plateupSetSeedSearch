@@ -4,8 +4,8 @@
     "type": "composite",
     "subPackIds": [
       1355831133,
-      1659224512,
-      786043106
+      786043106,
+      1659224512
     ]
   },
   "-619515969": {
@@ -22,8 +22,8 @@
     "type": "composite",
     "subPackIds": [
       1355831133,
-      138545119,
-      786043106
+      786043106,
+      138545119
     ]
   },
   "-839658581": {
@@ -31,8 +31,8 @@
     "type": "composite",
     "subPackIds": [
       1355831133,
-      -2066335466,
       786043106,
+      -2066335466,
       1659224512
     ]
   },
@@ -41,8 +41,8 @@
     "type": "composite",
     "subPackIds": [
       1355831133,
-      -320463696,
       786043106,
+      -320463696,
       1659224512
     ]
   },
@@ -51,8 +51,8 @@
     "type": "composite",
     "subPackIds": [
       1355831133,
-      1091353668,
-      786043106
+      786043106,
+      1091353668
     ]
   },
   "1370599169": {
@@ -61,8 +61,8 @@
     "subPackIds": [
       83496670,
       1355831133,
-      1659224512,
-      786043106
+      786043106,
+      1659224512
     ]
   },
   "-654728586": {
@@ -70,8 +70,8 @@
     "type": "composite",
     "subPackIds": [
       1355831133,
-      1659224512,
       786043106,
+      1659224512,
       2136512392
     ]
   },
@@ -178,7 +178,13 @@
       "allowBaseDishes": false,
       "ignoreBlocksOtherFood": false,
       "ignoreFilterByHasMain": false
-    }
+    },
+    "fixedCandidateIds": [
+      -1857686620,
+      1293847744,
+      -1323758054,
+      -1641333859
+    ]
   },
   "802797822": {
     "name": "March Cards",
@@ -299,7 +305,17 @@
       "allowBaseDishes": false,
       "ignoreBlocksOtherFood": false,
       "ignoreFilterByHasMain": false
-    }
+    },
+    "candidateSets": [
+      {
+        "kind": "group",
+        "group": 1
+      },
+      {
+        "kind": "group",
+        "group": 0
+      }
+    ]
   },
   "-2066335466": {
     "name": "Halloween Cards",
@@ -336,7 +352,12 @@
       "allowBaseDishes": false,
       "ignoreBlocksOtherFood": false,
       "ignoreFilterByHasMain": false
-    }
+    },
+    "candidateSets": [
+      {
+        "kind": "halloween"
+      }
+    ]
   },
   "-320463696": {
     "name": "Autumn Dish Cards",
@@ -414,7 +435,8 @@
       "cardIds": [
         367917843,
         1696424557,
-        -1742801708
+        -1742801708,
+        -1653221873
       ]
     },
     "filter": {
@@ -519,5 +541,122 @@
       1530960941,
       1659224512
     ]
+  },
+  "2029293964": {
+    "name": "Upton Card Pack",
+    "type": "composite",
+    "subPackIds": [
+      1355831133,
+      506141964,
+      26875866,
+      -48268678
+    ]
+  },
+  "506141964": {
+    "name": "Upton Theme on Day 5",
+    "type": "modular",
+    "selector": {
+      "kind": "forcedCard",
+      "fixedCardIds": [
+        378288802
+      ]
+    },
+    "condition": {
+      "kind": "once",
+      "day": 5
+    },
+    "filter": {
+      "ignoreUnlockability": true,
+      "ignoreFranchiseTier": true,
+      "ignoreDuplicateFilter": true,
+      "ignoreRequirements": true,
+      "allowBaseDishes": true,
+      "ignoreBlocksOtherFood": true,
+      "ignoreFilterByHasMain": true
+    }
+  },
+  "26875866": {
+    "name": "Upton Cards - Sides",
+    "type": "modular",
+    "selector": {
+      "kind": "groupChoice",
+      "group1": 1,
+      "group2": 1
+    },
+    "condition": {
+      "kind": "regular",
+      "dayInterval": 2,
+      "dayOffset": 1,
+      "dayMin": 1,
+      "dayMax": -1,
+      "tierRequired": -1
+    },
+    "sorterPriority": {
+      "probability": 0.5,
+      "prioritiseRequirements": true,
+      "groups": [
+        6
+      ],
+      "dishTypes": [
+        1,
+        2
+      ]
+    },
+    "filter": {
+      "ignoreUnlockability": false,
+      "ignoreFranchiseTier": false,
+      "ignoreDuplicateFilter": false,
+      "ignoreRequirements": false,
+      "allowBaseDishes": true,
+      "ignoreBlocksOtherFood": false,
+      "ignoreFilterByHasMain": false,
+      "allowedDishTypes": [
+        2,
+        3,
+        4,
+        5
+      ]
+    }
+  },
+  "-48268678": {
+    "name": "Upton Cards - Mains",
+    "type": "modular",
+    "selector": {
+      "kind": "groupChoice",
+      "group1": 1,
+      "group2": 1
+    },
+    "condition": {
+      "kind": "regular",
+      "dayInterval": 2,
+      "dayOffset": 0,
+      "dayMin": 1,
+      "dayMax": -1,
+      "tierRequired": -1
+    },
+    "sorterPriority": {
+      "probability": 0.5,
+      "prioritiseRequirements": true,
+      "groups": [
+        6
+      ],
+      "dishTypes": [
+        1,
+        2
+      ]
+    },
+    "filter": {
+      "ignoreUnlockability": false,
+      "ignoreFranchiseTier": false,
+      "ignoreDuplicateFilter": false,
+      "ignoreRequirements": false,
+      "allowBaseDishes": true,
+      "ignoreBlocksOtherFood": false,
+      "ignoreFilterByHasMain": false,
+      "allowedDishTypes": [
+        1,
+        0
+      ]
+    }
   }
 }

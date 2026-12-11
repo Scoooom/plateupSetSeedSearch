@@ -27,6 +27,7 @@ public static class SettingExtractor
         ["Filter By Room"] = ["RemoveMode", "Type1", "FilterSecond", "Type2"],
         ["Recentre Layout"] = [],
         ["Create Double Doors"] = ["OffsetY"],
+        ["Create Double Doors Vertical"] = [],
         ["Mirror"] = ["IsVertical"],
         ["Random Expand"] = ["MinX", "MinY", "MaxX", "MaxY"],
         ["Require Feature Count Even"] = ["Type", "RequireEven"],

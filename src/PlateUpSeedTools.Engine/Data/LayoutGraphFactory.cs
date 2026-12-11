@@ -80,6 +80,7 @@ public static class LayoutGraphFactory
                 FixSeed = n.FixSeed,
                 OffsetY = GetInt(p, "OffsetY"),
             },
+            "Create Double Doors Vertical" => new CreateDoubleDoorsVerticalNode { Id = n.Id, InputId = RequireInput(n), FixSeed = n.FixSeed },
             "Mirror" => new MirrorNode
             {
                 Id = n.Id,
