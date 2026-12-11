@@ -2,8 +2,10 @@
 // localStorage - the page works identically without it (every access is try/caught, defaults apply).
 //
 //   decor:  "auto"      follow the visitor's own date (PUSeason.realName(): Halloween / Christmas event windows, else nothing)
-//           "off"       never show decorations
+//           "off"       never show the seasonal theme
 //           "christmas" / "halloween"   force one (handy for looking at it out of season)
+// A theme = a tinted page palette (html[data-season]), an illustrated scene under the header, hanging lights / candles, and page-wide
+// falling snow / rising embers + bats (js/season-effects.js).
 //   motion: "auto"      follow the OS "reduce motion" setting
 //           "on" / "off"   force animation on or off (decorations stay visible, just still, when off)
 (function () {
@@ -11,8 +13,8 @@
   const DECOR_CHOICES = [
     ["auto", "Follow the date"],
     ["off", "Off"],
-    ["christmas", "Winter lights"],
-    ["halloween", "Halloween candles"],
+    ["christmas", "Winter"],
+    ["halloween", "Halloween"],
   ];
   const MOTION_CHOICES = [
     ["auto", "Follow my device"],
@@ -43,6 +45,9 @@
   const prefs = load();
   const reducedMotionQuery = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
   let deco = null;
+  let scene = null;
+  let fx = null;
+  let fxSeason = "";
   let resizeTimer = 0;
 
   function motionOn() {
@@ -61,29 +66,58 @@
     return Math.max(8, Math.ceil(window.innerWidth / 44));
   }
 
+  function clearTheme() {
+    for (const el of [deco, scene]) {
+      if (el) el.remove();
+    }
+    deco = null;
+    scene = null;
+    if (fx) {
+      fx.destroy();
+      fx = null;
+      fxSeason = "";
+    }
+    delete document.documentElement.dataset.season;
+    document.documentElement.classList.remove("has-deco");
+  }
+
   function renderDecor() {
     document.documentElement.dataset.motion = motionOn() ? "on" : "off";
     const season = currentDecor();
     const header = document.querySelector(".site-header");
     if (!header || (season !== "christmas" && season !== "halloween")) {
-      if (deco) {
-        deco.remove();
-        deco = null;
-      }
-      document.documentElement.classList.remove("has-deco");
+      clearTheme();
       return;
     }
 
-    if (!deco) {
+    document.documentElement.dataset.season = season;
+    document.documentElement.classList.add("has-deco");
+
+    // Illustrated scene directly under the header (above the event banner).
+    const narrow = window.innerWidth <= 640;
+    if (!scene || scene.dataset.season !== season || scene.dataset.narrow !== String(narrow)) {
+      if (scene) scene.remove();
+      scene = document.createElement("div");
+      scene.className = `season-scene season-scene-${season}`;
+      scene.dataset.season = season;
+      scene.dataset.narrow = String(narrow);
+      scene.setAttribute("aria-hidden", "true");
+      scene.innerHTML = typeof SeasonFx !== "undefined" ? SeasonFx.scene(season, narrow) : "";
+    }
+    header.after(scene);
+
+    // Hanging lights / candles over the scene.
+    if (!deco || deco.dataset.season !== season) {
+      if (deco) deco.remove();
       deco = document.createElement("div");
       deco.setAttribute("aria-hidden", "true");
+      deco.dataset.season = season;
       header.appendChild(deco);
     }
 
     deco.className = `season-deco season-deco-${season}`;
     const count = bulbCount();
-    if (deco.childElementCount !== count || deco.dataset.season !== season) {
-      deco.dataset.season = season;
+    if (deco.childElementCount !== count) {
       deco.replaceChildren(
         ...Array.from({ length: count }, (_, i) => {
           const span = document.createElement("span");
@@ -93,7 +127,17 @@
       );
     }
 
-    document.documentElement.classList.add("has-deco");
+    // Page-wide particles (snow / embers + bats).
+    if (typeof SeasonFx !== "undefined" && (!fx || fxSeason !== season)) {
+      if (fx) fx.destroy();
+      fx = SeasonFx.createCanvasFx(season);
+      fxSeason = season;
+      document.body.prepend(fx.canvas);
+    }
+
+    if (fx) {
+      fx.setAnimating(motionOn());
+    }
   }
 
   function buildPanel() {
@@ -150,8 +194,8 @@
       panel.appendChild(fieldset);
     };
 
-    addGroup("Seasonal decorations", "decor", DECOR_CHOICES, "Lights around Christmas, candles around Halloween.");
-    addGroup("Animation", "motion", MOTION_CHOICES, "Decorations stay put instead of flickering when this is off.");
+    addGroup("Seasonal theme", "decor", DECOR_CHOICES, "Winter around Christmas, Halloween around Halloween: colours, scenery, falling snow or embers and bats.");
+    addGroup("Animation", "motion", MOTION_CHOICES, "Snow, embers, bats and flickering lights stay still when this is off.");
 
     const toggle = (open) => {
       panel.hidden = !open;
@@ -194,7 +238,10 @@
 
     window.addEventListener("resize", () => {
       clearTimeout(resizeTimer);
-      resizeTimer = window.setTimeout(renderDecor, 150);
+      resizeTimer = window.setTimeout(() => {
+        renderDecor();
+        if (fx) fx.resize();
+      }, 150);
     });
   }
 
