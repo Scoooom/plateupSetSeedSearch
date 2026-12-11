@@ -16,6 +16,38 @@ public sealed class ShopMenuData
     public List<ThemeSourceData> ThemeSources { get; init; } = [];
 
     public List<ProcessShopData> Processes { get; init; } = [];
+
+    /// <summary>Every ShopEffect on a card / owned appliance (GTL dish dump SHOP_EFFECT lines). Empty until a dump with them is imported.</summary>
+    public List<ShopEffectData> ShopEffects { get; init; } = [];
+}
+
+public sealed class ShopEffectData
+{
+    /// <summary>"card" (UnlockCard.Effects) or "appliance" (Appliance.AppliesEffects).</summary>
+    public string Kind { get; init; } = "";
+
+    public int Id { get; init; }
+
+    public string Name { get; init; } = "";
+
+    /// <summary>ShopEffect.AddStaple appliance ID (0 = none) - ShopEffectExtensions.AddStaple creates a CShopStaple that TagStaples reads.</summary>
+    public int AddStaple { get; init; }
+
+    public int BlueprintDeskAddition { get; init; }
+
+    public int ExtraShopBlueprints { get; init; }
+
+    public double ShopCostDecrease { get; init; }
+
+    public bool RandomiseShopPrices { get; init; }
+
+    public int ExtraStartingBlueprints { get; init; }
+
+    public double BlueprintRebuyableChance { get; init; }
+
+    public double BlueprintRefreshChance { get; init; }
+
+    public double UpgradedShopChance { get; init; }
 }
 
 public sealed class DishShopData

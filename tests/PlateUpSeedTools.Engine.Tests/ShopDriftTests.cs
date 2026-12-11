@@ -24,6 +24,9 @@ public class ShopDriftTests
         public string? GtlVersion { get; init; }
 
         public List<Scenario> Scenarios { get; init; } = [];
+
+        /// <summary>Scenarios that also own extra cards (GTL v1.14.22+ DRIFT_CARDS lines); absent in older fixtures.</summary>
+        public List<Scenario> CardScenarios { get; init; } = [];
     }
 
     private sealed class Scenario
@@ -38,30 +41,71 @@ public class ShopDriftTests
 
         public int Season { get; init; }
 
+        public List<int> Cards { get; init; } = [];
+
         public List<List<int>> Days { get; init; } = [];
+    }
+
+    private static Fixture? LoadFixture()
+    {
+        var path = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "Fixtures"), "ShopDrift_*.json").OrderBy(p => p).LastOrDefault();
+        return path is null ? null : JsonSerializer.Deserialize<Fixture>(File.ReadAllText(path), new JsonSerializerOptions(JsonSerializerDefaults.Web));
     }
 
     [Fact]
     public void EngineMatchesGameShopSimForEveryDriftScenario()
     {
-        var path = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "Fixtures"), "ShopDrift_*.json").OrderBy(p => p).LastOrDefault();
-        if (path is null)
+        var fixture = LoadFixture();
+        if (fixture is null)
         {
             return; // no fixture yet
         }
 
-        var fixture = JsonSerializer.Deserialize<Fixture>(File.ReadAllText(path), new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+        Replay(fixture.Scenarios, fixture.GtlVersion, withCards: false);
+    }
+
+    /// <summary>
+    /// The card scenarios: the starting dish's kitchen (the sim does not extend the kitchen with a card's own providers/appliances) but
+    /// the menu/theme/staple state of the starting dish PLUS the extra owned cards, via <see cref="ShopCardState"/>.
+    /// </summary>
+    [Fact]
+    public void EngineMatchesGameShopSimForEveryCardScenario()
+    {
+        var fixture = LoadFixture();
+        if (fixture is null || fixture.CardScenarios.Count == 0)
+        {
+            return; // fixture predates the card scenarios (GTL < 1.14.22)
+        }
+
+        Replay(fixture.CardScenarios, fixture.GtlVersion, withCards: true);
+    }
+
+    private static void Replay(List<Scenario> scenarios, string? gtlVersion, bool withCards)
+    {
         var repo = new GameDataRepository(Path.Combine(AppContext.BaseDirectory, "data", "settings"));
 
         var mismatches = new List<string>();
         var slotChecks = 0;
-        foreach (var sc in fixture.Scenarios)
+        foreach (var sc in scenarios)
         {
             var seed = new Seed(sc.Seed);
             var profile = repo.ResolveLayoutProfile("normal", seed);
             var kitchen = new KitchenApplianceState(StartingKitchenBuilder.Build(repo, profile.RequiredApplianceIds, [sc.DishId]));
-            var menu = ShopMenuContext.FromOwnedDishes(repo, [sc.DishId]);
-            var sim = new ShopDaySimulator(repo, seed, kitchen, currentSeason: sc.Season, menu: menu);
+            ShopMenuContext menu;
+            IReadOnlySet<int>? staples = null;
+            if (withCards)
+            {
+                var cards = ShopCardState.FromOwnedCards(repo.ShopMenu, [sc.DishId, .. sc.Cards]);
+                menu = ShopMenuContext.FromCardState(repo, cards);
+                staples = cards.BonusStapleApplianceIds;
+            }
+            else
+            {
+                menu = ShopMenuContext.FromOwnedDishes(repo, [sc.DishId]);
+            }
+
+            var sim = new ShopDaySimulator(repo, seed, kitchen, staples, sc.Season, menu);
+            var label = withCards ? $"{sc.Seed}/{sc.Dish}+cards[{string.Join(",", sc.Cards)}]" : $"{sc.Seed}/{sc.Dish}/season{sc.Season}";
 
             for (var day = 1; day <= sc.Days.Count; day++)
             {
@@ -71,7 +115,7 @@ public class ShopDriftTests
                 slotChecks += expected.Count;
                 if (!expected.SequenceEqual(actual))
                 {
-                    mismatches.Add($"{sc.Seed}/{sc.Dish}/season{sc.Season}/day{day}: sim [{string.Join(",", expected)}] engine [{string.Join(",", actual)}]");
+                    mismatches.Add($"{label}/day{day}: sim [{string.Join(",", expected)}] engine [{string.Join(",", actual)}]");
                 }
 
                 // The sim's player script.
@@ -88,7 +132,7 @@ public class ShopDriftTests
 
         Assert.True(
             mismatches.Count == 0,
-            $"{mismatches.Count} scenario-day mismatches of {fixture.Scenarios.Count} scenarios (GTL v{fixture.GtlVersion}), {slotChecks} slots checked. First 15:\n"
+            $"{mismatches.Count} scenario-day mismatches of {scenarios.Count} scenarios (GTL v{gtlVersion}), {slotChecks} slots checked. First 15:\n"
             + string.Join("\n", mismatches.Take(15)));
     }
 }

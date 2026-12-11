@@ -35,7 +35,7 @@ def fields(line):
 
 def main(src, dst):
     clean = None
-    dishes, themes, processes = [], [], []
+    dishes, themes, processes, effects = [], [], [], []
     for line in open(src, encoding="utf-8"):
         line = line.rstrip("\n")
         if line.startswith("# DISH_DUMP constants"):
@@ -57,6 +57,16 @@ def main(src, dst):
         elif line.startswith("THEME_SOURCE "):
             f = fields(line)
             themes.append({"kind": f["kind"], "id": int(f["id"]), "name": f["name"], "addsTheme": int(f["addsTheme"])})
+        elif line.startswith("SHOP_EFFECT "):
+            f = fields(line)
+            effects.append({
+                "kind": f["kind"], "id": int(f["id"]), "name": f["name"], "addStaple": int(f["addStaple"]),
+                "blueprintDeskAddition": int(f["blueprintDeskAddition"]), "extraShopBlueprints": int(f["extraShopBlueprints"]),
+                "shopCostDecrease": float(f["shopCostDecrease"]), "randomiseShopPrices": f["randomiseShopPrices"] == "True",
+                "extraStartingBlueprints": int(f["extraStartingBlueprints"]),
+                "blueprintRebuyableChance": float(f["blueprintRebuyableChance"]),
+                "blueprintRefreshChance": float(f["blueprintRefreshChance"]), "upgradedShopChance": float(f["upgradedShopChance"]),
+            })
         elif line.startswith("PROCESS "):
             f = fields(line)
             processes.append({"id": int(f["id"]), "name": f["name"], "pseudoFor": int(f["pseudoFor"]),
@@ -64,9 +74,9 @@ def main(src, dst):
     if clean is None or not dishes:
         sys.exit("not a DishDump file")
     with open(dst, "w", encoding="utf-8") as out:
-        json.dump({"cleanProcessId": clean, "dishes": dishes, "themeSources": themes, "processes": processes}, out, indent=2)
+        json.dump({"cleanProcessId": clean, "dishes": dishes, "themeSources": themes, "processes": processes, "shopEffects": effects}, out, indent=2)
         out.write("\n")
-    print(f"wrote {len(dishes)} dishes, {len(themes)} theme sources, {len(processes)} processes -> {dst}")
+    print(f"wrote {len(dishes)} dishes, {len(themes)} theme sources, {len(effects)} shop effects, {len(processes)} processes -> {dst}")
 
 
 if __name__ == "__main__":

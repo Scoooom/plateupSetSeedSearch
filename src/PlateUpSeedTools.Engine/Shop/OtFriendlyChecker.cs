@@ -14,16 +14,17 @@ public static class OtFriendlyChecker
 {
     public const int ResearchDeskId = 1139247360;
 
-    public static bool Matches(GameDataRepository repo, Seed seed, string settingSlug, int currentSeason = 0, IReadOnlyCollection<int>? ownedDishIds = null)
+    public static bool Matches(GameDataRepository repo, Seed seed, string settingSlug, int currentSeason = 0, IReadOnlyCollection<int>? ownedCardIds = null)
     {
         var profile = repo.ResolveLayoutProfile(settingSlug, seed);
-        // With the run's owned dishes: the starting kitchen includes the dish's appliances + the Booking Desk and the
+        // With the run's owned cards (dishes, theme cards, bonus-staple cards): the starting kitchen includes the dish's appliances + the Booking Desk and the
         // menu-driven shop filters apply. Without them (null) it is the older layout-required-only model.
-        var kitchen = new KitchenApplianceState(ownedDishIds is null
+        var cards = ownedCardIds is null ? null : ShopCardState.FromOwnedCards(repo.ShopMenu, ownedCardIds);
+        var kitchen = new KitchenApplianceState(cards is null
             ? profile.RequiredApplianceIds
-            : StartingKitchenBuilder.Build(repo, profile.RequiredApplianceIds, ownedDishIds));
-        var menu = ownedDishIds is null ? null : ShopMenuContext.FromOwnedDishes(repo, ownedDishIds);
-        var sim = new ShopDaySimulator(repo, seed, kitchen, currentSeason: currentSeason, menu: menu);
+            : StartingKitchenBuilder.Build(repo, profile.RequiredApplianceIds, cards.DishIds));
+        var menu = cards is null ? null : ShopMenuContext.FromCardState(repo, cards);
+        var sim = new ShopDaySimulator(repo, seed, kitchen, cards?.BonusStapleApplianceIds, currentSeason, menu);
 
         if (!OffersResearchDesk(sim, 1))
         {

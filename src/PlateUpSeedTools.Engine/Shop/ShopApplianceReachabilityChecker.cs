@@ -21,14 +21,15 @@ namespace PlateUpSeedTools.Engine.Shop;
 public static class ShopApplianceReachabilityChecker
 {
     public static bool AllReachableByDay(
-        GameDataRepository repo, Seed seed, string settingSlug, IReadOnlyCollection<int> requiredApplianceIds, int maxDay, int currentSeason = 0, IReadOnlyCollection<int>? ownedDishIds = null)
+        GameDataRepository repo, Seed seed, string settingSlug, IReadOnlyCollection<int> requiredApplianceIds, int maxDay, int currentSeason = 0, IReadOnlyCollection<int>? ownedCardIds = null)
     {
         var profile = repo.ResolveLayoutProfile(settingSlug, seed);
-        var kitchen = new KitchenApplianceState(ownedDishIds is null
+        var cards = ownedCardIds is null ? null : ShopCardState.FromOwnedCards(repo.ShopMenu, ownedCardIds);
+        var kitchen = new KitchenApplianceState(cards is null
             ? profile.RequiredApplianceIds
-            : StartingKitchenBuilder.Build(repo, profile.RequiredApplianceIds, ownedDishIds));
-        var menu = ownedDishIds is null ? null : ShopMenuContext.FromOwnedDishes(repo, ownedDishIds);
-        var sim = new ShopDaySimulator(repo, seed, kitchen, currentSeason: currentSeason, menu: menu);
+            : StartingKitchenBuilder.Build(repo, profile.RequiredApplianceIds, cards.DishIds));
+        var menu = cards is null ? null : ShopMenuContext.FromCardState(repo, cards);
+        var sim = new ShopDaySimulator(repo, seed, kitchen, cards?.BonusStapleApplianceIds, currentSeason, menu);
 
         var remaining = new HashSet<int>(requiredApplianceIds);
         for (var day = 1; day <= maxDay && remaining.Count > 0; day++)

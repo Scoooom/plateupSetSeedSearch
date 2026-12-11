@@ -51,15 +51,15 @@ public class OtFriendlyCheckerTests
     {
         // The all-season test seed with the starting dish's appliances and menu-driven filters (what a real search passes).
         var repo = LoadRepo();
-        Assert.True(OtFriendlyChecker.Matches(repo, new Seed("bbbg"), "normal", season, ownedDishIds: [PiesId]));
+        Assert.True(OtFriendlyChecker.Matches(repo, new Seed("bbbg"), "normal", season, ownedCardIds: [PiesId]));
     }
 
     [Fact]
     public void RealRun_WithPiesMenu_TestIsOtFriendlyInChristmasButNotNormal()
     {
         var repo = LoadRepo();
-        Assert.True(OtFriendlyChecker.Matches(repo, new Seed("test"), "normal", Christmas, ownedDishIds: [PiesId]));
-        Assert.False(OtFriendlyChecker.Matches(repo, new Seed("test"), "normal", 0, ownedDishIds: [PiesId]));
+        Assert.True(OtFriendlyChecker.Matches(repo, new Seed("test"), "normal", Christmas, ownedCardIds: [PiesId]));
+        Assert.False(OtFriendlyChecker.Matches(repo, new Seed("test"), "normal", 0, ownedCardIds: [PiesId]));
     }
 
     [Fact]

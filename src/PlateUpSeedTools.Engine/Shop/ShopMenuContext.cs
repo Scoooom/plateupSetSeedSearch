@@ -38,6 +38,10 @@ public sealed class ShopMenuContext
         ThemeFlags = themeFlags;
     }
 
+    /// <summary>The menu context for a set of owned cards: its dishes plus the decoration themes its theme cards add.</summary>
+    public static ShopMenuContext FromCardState(GameDataRepository repo, ShopCardState cards) =>
+        FromOwnedDishes(repo, cards.DishIds, cards.ThemeFlags);
+
     public static ShopMenuContext FromOwnedDishes(GameDataRepository repo, IEnumerable<int> ownedDishIds, int themeFlags = 0)
     {
         var phases = new HashSet<int>();
