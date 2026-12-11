@@ -27,10 +27,11 @@ builder.Services.AddHostedService<LayoutFinderSweeper>();
 
 var app = builder.Build();
 
-app.UseDefaultFiles();
+// No UseDefaultFiles: "/" is served by SocialEndpoints (index.html with a date-stamped Open Graph image URL).
 app.UseStaticFiles();
 
 app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
+app.MapSocialEndpoints();
 app.MapLayoutEndpoints();
 app.MapSearchEndpoints();
 app.MapExplorerEndpoints();

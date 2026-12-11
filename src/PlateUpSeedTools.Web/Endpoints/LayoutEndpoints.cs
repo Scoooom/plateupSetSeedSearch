@@ -184,7 +184,7 @@ public static partial class LayoutEndpoints
         return Results.Content(html, "text/html");
     }
 
-    private static async Task<(LayoutResponse? Layout, string? Error)> ResolveLayout(
+    internal static async Task<(LayoutResponse? Layout, string? Error)> ResolveLayout(
         string setting, string seed, GameDataRepository repo, ICacheStore<LayoutResponse> cache)
     {
         if (!repo.ListSettings().Any(s => s.Slug == setting))
