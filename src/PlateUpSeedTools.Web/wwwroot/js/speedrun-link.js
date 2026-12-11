@@ -16,7 +16,7 @@ function buildSpeedRunToolsUrl({ seed, settingSlug, cardPackSlug, dishName, heat
   if (heat !== null && heat !== undefined && !Number.isNaN(heat)) {
     url.searchParams.set("heat", String(heat));
   }
-  if (day !== null && day !== undefined && day >= 2 && day <= 15) {
+  if (day !== null && day !== undefined && day >= 1 && day <= 15) {
     url.searchParams.set("day", String(day));
   }
   return url.toString();

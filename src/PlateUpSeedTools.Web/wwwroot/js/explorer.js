@@ -402,7 +402,8 @@ function renderTree() {
     cardPackSlug: setupPayload.cardPack,
     dishName: setupPayload.dishName,
     heat: setupPayload.heat,
-    day: currentNode ? currentNode.day : null,
+    // Always day 1: the Blueprints tab is opened at the start of the run no matter which day is selected in the tree.
+    day: 1,
   }) + "&tab=blueprints";
 
   treeViewEl.innerHTML = "";
