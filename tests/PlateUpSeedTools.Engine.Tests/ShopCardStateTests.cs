@@ -20,6 +20,7 @@ public class ShopCardStateTests
         [
             new ShopEffectData { Kind = "card", Id = 30, AddStaple = 900 },
             new ShopEffectData { Kind = "card", Id = 31, ExtraShopBlueprints = 1 },
+            new ShopEffectData { Kind = "card", Id = 34, RandomiseShopPrices = true, ExtraStartingBlueprints = 2 },
             new ShopEffectData { Kind = "card", Id = 33, ExtraShopBlueprints = 2, UpgradedShopChance = 0.25 },
             new ShopEffectData { Kind = "appliance", Id = 32, AddStaple = 901 },
         ],
@@ -53,6 +54,16 @@ public class ShopCardStateTests
 
         Assert.Equal(3, state.ExtraShopBlueprints);
         Assert.Equal([0.25f], state.UpgradedShopChances);
+    }
+
+    [Fact]
+    public void RandomPricesAndStartingBlueprintsAreCollected()
+    {
+        var state = ShopCardState.FromOwnedCards(Data(), [34]);
+
+        Assert.True(state.RandomiseShopPrices);
+        Assert.Equal(2, state.ExtraStartingBlueprints);
+        Assert.False(ShopCardState.FromOwnedCards(Data(), [31]).RandomiseShopPrices);
     }
 
     [Fact]

@@ -95,6 +95,8 @@ public class ShopDriftTests
             IReadOnlySet<int>? staples = null;
             var extraBlueprints = 0;
             IReadOnlyList<float>? upgradedChances = null;
+            var randomPrices = false;
+            var extraStarting = 0;
             if (withCards)
             {
                 var cards = ShopCardState.FromOwnedCards(repo.ShopMenu, [sc.DishId, .. sc.Cards]);
@@ -102,13 +104,15 @@ public class ShopDriftTests
                 staples = cards.BonusStapleApplianceIds;
                 extraBlueprints = cards.ExtraShopBlueprints;
                 upgradedChances = cards.UpgradedShopChances;
+                randomPrices = cards.RandomiseShopPrices;
+                extraStarting = cards.ExtraStartingBlueprints;
             }
             else
             {
                 menu = ShopMenuContext.FromOwnedDishes(repo, [sc.DishId]);
             }
 
-            var sim = new ShopDaySimulator(repo, seed, kitchen, staples, sc.Season, menu, extraBlueprints, upgradedChances);
+            var sim = new ShopDaySimulator(repo, seed, kitchen, staples, sc.Season, menu, extraBlueprints, upgradedChances, randomPrices, extraStarting);
             var label = withCards ? $"{sc.Seed}/{sc.Dish}+cards[{string.Join(",", sc.Cards)}]" : $"{sc.Seed}/{sc.Dish}/season{sc.Season}";
 
             for (var day = 1; day <= sc.Days.Count; day++)

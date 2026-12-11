@@ -37,12 +37,17 @@ public sealed class ShopDaySimulator
     private readonly ShopMenuContext? _menu;
     private readonly int _extraShopBlueprints;
     private readonly IReadOnlyList<float>? _upgradedShopChances;
+    private readonly bool _randomiseShopPrices;
+    private readonly int _extraStartingBlueprints;
 
     public ShopDaySimulator(
         GameDataRepository repo, Seed seed, KitchenApplianceState kitchen,
         IReadOnlySet<int>? bonusStapleApplianceIds = null, int currentSeason = 0, ShopMenuContext? menu = null,
-        int extraShopBlueprints = 0, IReadOnlyList<float>? upgradedShopChances = null)
+        int extraShopBlueprints = 0, IReadOnlyList<float>? upgradedShopChances = null,
+        bool randomiseShopPrices = false, int extraStartingBlueprints = 0)
     {
+        _randomiseShopPrices = randomiseShopPrices;
+        _extraStartingBlueprints = extraStartingBlueprints;
         _extraShopBlueprints = extraShopBlueprints;
         _upgradedShopChances = upgradedShopChances;
         _repo = repo;
@@ -67,6 +72,11 @@ public sealed class ShopDaySimulator
         var options = ShopOptionEvaluator.BuildDailyOptions(_repo, _kitchen, _bonusStapleApplianceIds, _currentSeason, menu: _menu);
         var availableStapleCount = options.Count(o => o.TakesStapleSlot);
         var requestedSlots = ShopDifficultyHelpers.GetSlotRequests(day, availableStapleCount, -_extraShopBlueprints);
+        if (day == 1 && _extraStartingBlueprints > 0)
+        {
+            // CNewShop letters made when the card was applied exist before CreateShopRequests adds the night's own, so they are resolved first.
+            requestedSlots = [.. Enumerable.Repeat(ShoppingTagsExtensions.DefaultShoppingTag, _extraStartingBlueprints), .. requestedSlots];
+        }
 
         // One continuing RNG stream for the whole day - no .UseSubcontext(1) here (that's only used,
         // separately, around GetPostTiles()'s letter-position stream in the real game, irrelevant to
@@ -106,10 +116,26 @@ public sealed class ShopDaySimulator
                 tmpOffered.Add(pick.ApplianceId);
             }
 
+            if (pick is not null && _randomiseShopPrices)
+            {
+                DrawRandomPrice(rng);
+            }
+
             slots.Add(new ShopSlotResult(requestedTags, pick?.ApplianceId));
         }
 
         return new ShopDayResult(day, slots);
+    }
+
+    /// <summary>
+    /// The RNG consumption of HandleNewShop.RandomPrice (the price itself is irrelevant to which appliances are offered): draw until a
+    /// value falls below 0.1 * (i + 1), at most 5 draws. Only drawn when a letter was actually created for the slot.
+    /// </summary>
+    private static void DrawRandomPrice(UnityRandom rng)
+    {
+        for (var i = 0; i < 5 && !(rng.Value < 0.1f * (i + 1)); i++)
+        {
+        }
     }
 
     /// <summary>
