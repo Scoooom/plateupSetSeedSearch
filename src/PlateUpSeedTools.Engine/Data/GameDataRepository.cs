@@ -116,6 +116,7 @@ public sealed class GameDataRepository
                 CounterApplianceId = profileData.CounterApplianceId,
                 MaximumTables = profileData.MaximumTables,
                 RequiredApplianceIds = profileData.RequiredApplianceIds,
+                Decorators = profileData.Decorators,
             };
         }, JsonOptions);
     }
@@ -153,6 +154,7 @@ public sealed class GameDataRepository
             CounterApplianceId = profileData.CounterApplianceId,
             MaximumTables = profileData.MaximumTables,
             RequiredApplianceIds = profileData.RequiredApplianceIds,
+            Decorators = profileData.Decorators,
         };
         return new LayoutCandidate(profileId, profile, LayoutGraphFactory.Create(graphData));
     }

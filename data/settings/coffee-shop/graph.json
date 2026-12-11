@@ -1,0 +1,246 @@
+{
+  "outputNodeId": "6625e394e8b7cd04694c1cd12ea6b51a",
+  "nodes": [
+    {
+      "id": "3f2602b3995bddd4c85fd4500dd427aa",
+      "type": "Room Grid",
+      "input": null,
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {
+        "Width": 5,
+        "Height": 3,
+        "Type": 3,
+        "SetType": 1
+      }
+    },
+    {
+      "id": "aa9ef3941fba6e342984d26588d8b61e",
+      "type": "Merge Rooms By Type",
+      "input": "02046a7a3bff5eb4cbe7a2a50420a013",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {}
+    },
+    {
+      "id": "733547c89d4c3dc418dc1d01b3a6e684",
+      "type": "Recentre Layout",
+      "input": "aa9ef3941fba6e342984d26588d8b61e",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {}
+    },
+    {
+      "id": "97617bb503bcad6419c8202a3aa68bf5",
+      "type": "Create Front Door",
+      "input": "733547c89d4c3dc418dc1d01b3a6e684",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {
+        "Type": 2,
+        "ForceFirstHalf": 0
+      }
+    },
+    {
+      "id": "6625e394e8b7cd04694c1cd12ea6b51a",
+      "type": "Output",
+      "input": "8a96194fc95680540b90716d2099789a",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {}
+    },
+    {
+      "id": "9af01d5a56cacc6429834198407dd017",
+      "type": "Create Room By Joins",
+      "input": "3f2602b3995bddd4c85fd4500dd427aa",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {
+        "StartX": 3,
+        "StartY": 3,
+        "Joins": 3,
+        "Type": 2,
+        "Required": 0
+      }
+    },
+    {
+      "id": "5d5655cff8560c149899ff51063074c0",
+      "type": "Split Rooms",
+      "input": "43a8c7f6456f65746b61dc01e11dc9f3",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {
+        "UniformX": 0,
+        "UniformY": 0,
+        "RandomX": 1,
+        "RandomY": 6
+      }
+    },
+    {
+      "id": "d30751b7de331c14aa63b776f7c4599f",
+      "type": "Find All Features",
+      "input": "733547c89d4c3dc418dc1d01b3a6e684",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {
+        "Feature": 1
+      }
+    },
+    {
+      "id": "8e111610e89bd1e45898ae6c16ea1afa",
+      "type": "Filter By Free Space",
+      "input": "d30751b7de331c14aa63b776f7c4599f",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {}
+    },
+    {
+      "id": "b6695e0231740c94984693c0071917d9",
+      "type": "Filter One Per Pair",
+      "input": "8e111610e89bd1e45898ae6c16ea1afa",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {}
+    },
+    {
+      "id": "825484054327280489ecfb3993d3682e",
+      "type": "Filter Adjacent Pair",
+      "input": "92d748ceb4cbca04d8797be9c4dfbb9d",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {}
+    },
+    {
+      "id": "92d748ceb4cbca04d8797be9c4dfbb9d",
+      "type": "Filter By Room",
+      "input": "d30751b7de331c14aa63b776f7c4599f",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {
+        "RemoveMode": 0,
+        "Type1": 3,
+        "FilterSecond": 1,
+        "Type2": 2
+      }
+    },
+    {
+      "id": "04eeb63ab9aadc947b799a560ad2e6de",
+      "type": "Append Features",
+      "input": "97617bb503bcad6419c8202a3aa68bf5",
+      "appendFrom": [
+        "b6695e0231740c94984693c0071917d9"
+      ],
+      "fixSeed": 0,
+      "params": {}
+    },
+    {
+      "id": "8cb77c0bba453214c9d1ddf989e43d7c",
+      "type": "Switch Features",
+      "input": "92d748ceb4cbca04d8797be9c4dfbb9d",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {
+        "SetToFeature": 2
+      }
+    },
+    {
+      "id": "4f0c0a76891ae9443908746d615ddd51",
+      "type": "Require Accessible",
+      "input": "ab474fc9a1dffe44bbe8406357e52b4a",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {
+        "AllowGardens": 0
+      }
+    },
+    {
+      "id": "8a96194fc95680540b90716d2099789a",
+      "type": "Require Features",
+      "input": "4f0c0a76891ae9443908746d615ddd51",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {
+        "Type": 2,
+        "Minimum": 2
+      }
+    },
+    {
+      "id": "61fdd788c6e6e064c887e8eac0494275",
+      "type": "Filter Adjacent Pair",
+      "input": "92d748ceb4cbca04d8797be9c4dfbb9d",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {}
+    },
+    {
+      "id": "7d0066f353b47524eb61dabdaaa72b8e",
+      "type": "Switch Features",
+      "input": "61fdd788c6e6e064c887e8eac0494275",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {
+        "SetToFeature": 2
+      }
+    },
+    {
+      "id": "ab474fc9a1dffe44bbe8406357e52b4a",
+      "type": "Recentre Layout",
+      "input": "fb012ac4add515a4da0e768d28818477",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {}
+    },
+    {
+      "id": "43a8c7f6456f65746b61dc01e11dc9f3",
+      "type": "Pad With Room",
+      "input": "7ce3b4b75e22d1d4b9e90bd99a31b9ac",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {
+        "Type": 2,
+        "Above": 0,
+        "Left": 3,
+        "Right": 0,
+        "Below": 3
+      }
+    },
+    {
+      "id": "7ce3b4b75e22d1d4b9e90bd99a31b9ac",
+      "type": "Pad With Room",
+      "input": "3f2602b3995bddd4c85fd4500dd427aa",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {
+        "Type": 2,
+        "Above": 0,
+        "Left": 0,
+        "Right": 2,
+        "Below": 0
+      }
+    },
+    {
+      "id": "02046a7a3bff5eb4cbe7a2a50420a013",
+      "type": "Pad With Room",
+      "input": "5d5655cff8560c149899ff51063074c0",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {
+        "Type": 3,
+        "Above": 1,
+        "Left": 0,
+        "Right": 0,
+        "Below": 0
+      }
+    },
+    {
+      "id": "fb012ac4add515a4da0e768d28818477",
+      "type": "Append Features",
+      "input": "04eeb63ab9aadc947b799a560ad2e6de",
+      "appendFrom": [
+        "8cb77c0bba453214c9d1ddf989e43d7c"
+      ],
+      "fixSeed": 0,
+      "params": {}
+    }
+  ]
+}

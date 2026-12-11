@@ -1,0 +1,220 @@
+{
+  "outputNodeId": "38cb56dadc48aaa449ebd18465fab01a",
+  "nodes": [
+    {
+      "id": "eecdf456bae30d6488919b1cc57145e8",
+      "type": "Room Grid",
+      "input": null,
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {
+        "Width": 3,
+        "Height": 4,
+        "Type": 0,
+        "SetType": 0
+      }
+    },
+    {
+      "id": "5317f34658821ad47acaab7450ebf537",
+      "type": "Merge Rooms By Type",
+      "input": "0acd133afb9d59f4ca3bb5b4dd875326",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {}
+    },
+    {
+      "id": "a60b9d126b40fb4488173ef8207093c3",
+      "type": "Recentre Layout",
+      "input": "5317f34658821ad47acaab7450ebf537",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {}
+    },
+    {
+      "id": "34fe684cd2f3ad44784b60f598582259",
+      "type": "Create Front Door",
+      "input": "a60b9d126b40fb4488173ef8207093c3",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {
+        "Type": 2,
+        "ForceFirstHalf": 0
+      }
+    },
+    {
+      "id": "38cb56dadc48aaa449ebd18465fab01a",
+      "type": "Output",
+      "input": "15033c79ea44db14c8b9a6706eed69df",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {}
+    },
+    {
+      "id": "3954951551dadc943ad9c03f3a59aea0",
+      "type": "Create Room By Joins",
+      "input": "eecdf456bae30d6488919b1cc57145e8",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {
+        "StartX": 2,
+        "StartY": 0,
+        "Joins": 4,
+        "Type": 2,
+        "Required": 0
+      }
+    },
+    {
+      "id": "14ce023212a467d41bdc0e4a5aaaf87d",
+      "type": "Create Room By Joins",
+      "input": "3954951551dadc943ad9c03f3a59aea0",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {
+        "StartX": 0,
+        "StartY": 3,
+        "Joins": 5,
+        "Type": 3,
+        "Required": 0
+      }
+    },
+    {
+      "id": "0acd133afb9d59f4ca3bb5b4dd875326",
+      "type": "Split Rooms",
+      "input": "14ce023212a467d41bdc0e4a5aaaf87d",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {
+        "UniformX": 1,
+        "UniformY": 1,
+        "RandomX": 3,
+        "RandomY": 3
+      }
+    },
+    {
+      "id": "3b342250943a1f44592cc640ee3e7f40",
+      "type": "Find All Features",
+      "input": "a60b9d126b40fb4488173ef8207093c3",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {
+        "Feature": 1
+      }
+    },
+    {
+      "id": "98a6e22620d136346a1094225c35110e",
+      "type": "Filter By Free Space",
+      "input": "3b342250943a1f44592cc640ee3e7f40",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {}
+    },
+    {
+      "id": "53705b03ff04c6544aa68e094f702d0b",
+      "type": "Filter One Per Pair",
+      "input": "98a6e22620d136346a1094225c35110e",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {}
+    },
+    {
+      "id": "fbdd5fb26daa69e489154ac661984849",
+      "type": "Filter Adjacent Pair",
+      "input": "ee3157184e57fb648b84d979f3ebd371",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {}
+    },
+    {
+      "id": "ee3157184e57fb648b84d979f3ebd371",
+      "type": "Filter By Room",
+      "input": "3b342250943a1f44592cc640ee3e7f40",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {
+        "RemoveMode": 0,
+        "Type1": 3,
+        "FilterSecond": 1,
+        "Type2": 2
+      }
+    },
+    {
+      "id": "90a3b78c69c9a1c428c97ee042f80666",
+      "type": "Append Features",
+      "input": "34fe684cd2f3ad44784b60f598582259",
+      "appendFrom": [
+        "642a1e5ce6575544a9c6675ee08e9875",
+        "53705b03ff04c6544aa68e094f702d0b",
+        "5868b59631a832c45800ef41ebef6606"
+      ],
+      "fixSeed": 0,
+      "params": {}
+    },
+    {
+      "id": "642a1e5ce6575544a9c6675ee08e9875",
+      "type": "Switch Features",
+      "input": "fbdd5fb26daa69e489154ac661984849",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {
+        "SetToFeature": 2
+      }
+    },
+    {
+      "id": "0441d4a06e4bda346b752d3c8c58e7b6",
+      "type": "Require Accessible",
+      "input": "a202ba5f5a343254ba0e3bf3f3c7a472",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {
+        "AllowGardens": 0
+      }
+    },
+    {
+      "id": "15033c79ea44db14c8b9a6706eed69df",
+      "type": "Require Features",
+      "input": "0441d4a06e4bda346b752d3c8c58e7b6",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {
+        "Type": 2,
+        "Minimum": 2
+      }
+    },
+    {
+      "id": "b0017e9a5dd39344b8dc1f2a75d19691",
+      "type": "Filter Adjacent Pair",
+      "input": "ee3157184e57fb648b84d979f3ebd371",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {}
+    },
+    {
+      "id": "5868b59631a832c45800ef41ebef6606",
+      "type": "Switch Features",
+      "input": "b0017e9a5dd39344b8dc1f2a75d19691",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {
+        "SetToFeature": 2
+      }
+    },
+    {
+      "id": "9ed73b607b163c14eb59075a56d52057",
+      "type": "Mirror",
+      "input": "90a3b78c69c9a1c428c97ee042f80666",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {
+        "IsVertical": 0
+      }
+    },
+    {
+      "id": "a202ba5f5a343254ba0e3bf3f3c7a472",
+      "type": "Recentre Layout",
+      "input": "9ed73b607b163c14eb59075a56d52057",
+      "appendFrom": null,
+      "fixSeed": 0,
+      "params": {}
+    }
+  ]
+}

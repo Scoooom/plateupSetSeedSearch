@@ -46,17 +46,17 @@ public class GameDataRepositoryTests
     }
 
     [Fact]
-    public void ListsAllFiveSettings()
+    public void ListsAllEightSettings()
     {
         var repo = CreateRepository();
-        Assert.Equal(5, repo.ListSettings().Count);
+        Assert.Equal(8, repo.ListSettings().Count);
     }
 
     [Fact]
     public void UnknownSettingSlugThrows()
     {
         // Several previously-distinct slugs (alpine, city, country, turbo, autumn, halloween,
-        // bakery, february, january, coffeeshop, christmas-banquet-hall, halloween-with-cards) were
+        // february, christmas-banquet-hall, halloween-with-cards) were
         // consolidated away because they all produced byte-identical layouts to another setting
         // (see project-history.md) - old links to these slugs are expected to just stop resolving,
         // not silently redirect/alias.

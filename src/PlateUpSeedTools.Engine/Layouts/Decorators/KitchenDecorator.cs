@@ -52,7 +52,7 @@ public static class KitchenDecorator
     /// display-only (schematic preview), so it doesn't need to bit-match Unity's Quaternion values,
     /// just consistently identify which of the 4 cardinal directions the tile faces a room boundary.
     /// </summary>
-    private static int FindWallRotation(LayoutBlueprint blueprint, LayoutPosition pos)
+    internal static int FindWallRotation(LayoutBlueprint blueprint, LayoutPosition pos)
     {
         var room = blueprint[pos];
         foreach (var direction in LayoutHelpers.Directions)

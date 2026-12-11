@@ -1,0 +1,33 @@
+{
+  "id": 206333080,
+  "maximumTables": 3,
+  "tableApplianceId": 209074140,
+  "counterApplianceId": -1248669347,
+  "requiredApplianceIds": [
+    481495292,
+    -571205127,
+    1270423542,
+    1270423542,
+    1270423542,
+    -1248669347,
+    -1248669347,
+    -1248669347,
+    -1248669347,
+    -1248669347
+  ],
+  "decorators": {
+    "countrysideScatterProbabilities": [
+      0.5,
+      0.2
+    ],
+    "countrysideOnlyLowerHalf": true,
+    "bakeryIngredientIds": [
+      -217313684,
+      783588616,
+      925796718,
+      -2133205155,
+      961148621,
+      -1723125645
+    ]
+  }
+}

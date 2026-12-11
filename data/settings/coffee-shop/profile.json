@@ -1,0 +1,11 @@
+{
+  "id": -1203731809,
+  "maximumTables": 3,
+  "tableApplianceId": 209074140,
+  "counterApplianceId": -1248669347,
+  "requiredApplianceIds": [
+    481495292,
+    1270423542,
+    -571205127
+  ]
+}

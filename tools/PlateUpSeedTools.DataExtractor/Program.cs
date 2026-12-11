@@ -25,20 +25,24 @@ SettingExtractor.ExtractStandardLayouts(resolver, assetsRoot, outputRoot);
 // into the single synthetic "normal" entry below (for the shared-pool group) and by simply dropping
 // the redundant reskins (for the two ForceLayout duplicate pairs) - see project-history.md for the
 // investigation and rationale.
-var settingsToExtract = new (string SettingAssetName, string Slug)[]
+var settingsToExtract = new (string SettingAssetName, string Slug, string? LayoutAssetName)[]
 {
-    ("Banquet Setting.asset", "banquet-hall"),
-    ("Santa Workshop Setting.asset", "santa-workshop"),
-    ("2310 Witch Hut.asset", "witch-hut"),
-    ("Upton Setting.asset", "upton-abbey"),
+    ("Banquet Setting.asset", "banquet-hall", null),
+    ("Santa Workshop Setting.asset", "santa-workshop", null),
+    ("2310 Witch Hut.asset", "witch-hut", null),
+    ("Upton Setting.asset", "upton-abbey", null),
+    // 1.6: own layout profiles (ForceLayout is null in the asset; see SettingExtractor.Extract).
+    ("Bakery Setting.asset", "bakery", "Bakery Layout.asset"),
+    ("June Setting - Coffeeshop.asset", "coffee-shop", "Coffeeshop Layout.asset"),
+    ("January Setting.asset", "lake", "January LayoutProfile.asset"),
 };
 
 var indexEntries = new List<(string Slug, string DisplayName, int Id)>();
 
-foreach (var (settingAssetName, slug) in settingsToExtract)
+foreach (var (settingAssetName, slug, layoutAssetName) in settingsToExtract)
 {
     Console.WriteLine($"Extracting '{settingAssetName}' -> {slug}");
-    var entry = SettingExtractor.Extract(assetsRoot, resolver, settingAssetName, slug, outputRoot);
+    var entry = SettingExtractor.Extract(assetsRoot, resolver, settingAssetName, slug, outputRoot, layoutAssetName);
     indexEntries.Add(entry);
 }
 

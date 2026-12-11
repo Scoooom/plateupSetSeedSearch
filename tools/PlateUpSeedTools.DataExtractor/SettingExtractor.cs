@@ -40,6 +40,7 @@ public static class SettingExtractor
         ["Swap Room Type"] = ["X", "Y", "Type"],
         ["Move Feature In Direction"] = ["OffsetX", "OffsetY", "MaxSteps"],
         ["Insert Random Room"] = ["Type"],
+        ["Add Room"] = ["X", "Y", "Height", "Width", "Type"],
         ["Merge Rooms By Type"] = [],
         ["Create Room By Joins"] = ["StartX", "StartY", "Joins", "Type", "Required"],
         ["Filter One Per Pair"] = [],
@@ -50,7 +51,7 @@ public static class SettingExtractor
     };
 
     public static (string Slug, string DisplayName, int Id) Extract(
-        string assetsRoot, GuidResolver resolver, string settingAssetName, string slug, string outputRoot)
+        string assetsRoot, GuidResolver resolver, string settingAssetName, string slug, string outputRoot, string? forceLayoutAssetName = null)
     {
         var settingPath = FindAssetByName(assetsRoot, settingAssetName);
         var settingGuid = ReadMetaGuid(settingPath);
@@ -58,7 +59,20 @@ public static class SettingExtractor
 
         var settingId = setting.Int("ID");
         var displayName = ResolveEnglishDisplayName(resolver, setting) ?? setting.GetName();
+        if (slug == "coffee-shop")
+        {
+            displayName = "Coffee Shop"; // the localisation asset says "CoffeeShop"; the in-game/UI spelling used elsewhere is "Coffee Shop"
+        }
+
         var forceLayoutGuid = setting.Reference("ForceLayout");
+
+        // 1.6: Bakery / Coffee Shop (June) / Lake (January) have a null ForceLayout in the exported
+        // asset, yet the real game (GTL sweep, all 12 seeds) generates each from its own LayoutProfile -
+        // AssetReference.BakeryLayout/JuneLayout/JanuaryLayout. The caller names that profile asset.
+        if (forceLayoutGuid is null && forceLayoutAssetName is not null)
+        {
+            forceLayoutGuid = ReadMetaGuid(FindAssetByName(assetsRoot, forceLayoutAssetName));
+        }
 
         // Card-search fields (session: seed search feature) - previously read only for asset
         // identification, now actually written to setting.json. See game-domain-knowledge.md's
@@ -72,6 +86,11 @@ public static class SettingExtractor
             var outDir = Path.Combine(outputRoot, slug);
             Directory.CreateDirectory(outDir);
             var profileId = ExtractProfileAndGraph(resolver, forceLayoutGuid, outDir);
+            if (slug == "bakery")
+            {
+                WriteBakeryDecorators(resolver, setting, Path.Combine(outDir, "profile.json"));
+            }
+
             var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
             var settingData = new { slug, displayName, id = settingId, forceLayoutId = (int?)profileId, unlockPackId, startingUnlockId, fixedDishId };
             File.WriteAllText(Path.Combine(outDir, "setting.json"), JsonSerializer.Serialize(settingData, jsonOptions));
@@ -100,6 +119,34 @@ public static class SettingExtractor
         var settingData = new { slug, displayName, id, forceLayoutId = (int?)null, unlockPackId, startingUnlockId, fixedDishId };
         File.WriteAllText(Path.Combine(outDir, "setting.json"), JsonSerializer.Serialize(settingData, jsonOptions));
         return (slug, displayName, id);
+    }
+
+    /// <summary>
+    /// Bakery's RestaurantSetting.Decorators is an Odin blob (hand-decoded, session 24), in order:
+    /// (1) CountrysideDecorator.DecorationsConfiguration - 2 Scatters with Probability 0.5 and 0.2
+    /// (floats 0x3f000000 / 0x3e4ccccd), OnlyDecorateLowerHalf = true, plus Ground/Cobblestone props (no RNG, outdoors);
+    /// (2) BakeryDecorator.DecorationsConfiguration - Ingredients = the 6 appliances at
+    /// ReferencedUnityObjects[16..21]. Only the RNG-relevant parts matter to layout generation: the
+    /// decorators draw from the same RNG stream and can throw (=> retry), which changes later attempts.
+    /// Merged into profile.json as "decorators".
+    /// </summary>
+    private static void WriteBakeryDecorators(GuidResolver resolver, AssetYamlReader setting, string profilePath)
+    {
+        var refs = setting.ReferencedUnityObjectGuids();
+        var ingredientIds = new List<int>();
+        for (var i = 16; i <= 21; i++)
+        {
+            ingredientIds.Add(ResolveAppliance(resolver, refs[i]).Id);
+        }
+
+        var profile = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(profilePath))!.AsObject();
+        profile["decorators"] = new System.Text.Json.Nodes.JsonObject
+        {
+            ["countrysideScatterProbabilities"] = new System.Text.Json.Nodes.JsonArray(0.5, 0.2),
+            ["countrysideOnlyLowerHalf"] = true,
+            ["bakeryIngredientIds"] = new System.Text.Json.Nodes.JsonArray(ingredientIds.Select(x => (System.Text.Json.Nodes.JsonNode)x).ToArray()),
+        };
+        File.WriteAllText(profilePath, profile.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
     }
 
     /// <summary>Resolves RestaurantSetting.UnlockPack to its numeric UnlockPack ID, or null if unset (falls back to AssetReference.DefaultUnlockPack at request time - see game-domain-knowledge.md).</summary>

@@ -20,6 +20,21 @@
     "id": 1997966387
   },
   {
+    "slug": "bakery",
+    "displayName": "Bakery",
+    "id": -31920316
+  },
+  {
+    "slug": "coffee-shop",
+    "displayName": "Coffee Shop",
+    "id": 1970109064
+  },
+  {
+    "slug": "lake",
+    "displayName": "Lake",
+    "id": 507410699
+  },
+  {
     "slug": "normal",
     "displayName": "Normal",
     "id": 0

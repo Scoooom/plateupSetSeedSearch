@@ -161,6 +161,17 @@ public static class LayoutGraphFactory
                 OffsetY = GetInt(p, "OffsetY"),
                 MaxSteps = GetInt(p, "MaxSteps"),
             },
+            "Add Room" => new AddRoomNode
+            {
+                Id = n.Id,
+                InputId = RequireInput(n),
+                FixSeed = n.FixSeed,
+                X = GetInt(p, "X"),
+                Y = GetInt(p, "Y"),
+                Height = GetInt(p, "Height"),
+                Width = GetInt(p, "Width"),
+                Type = (RoomType)GetInt(p, "Type"),
+            },
             "Insert Random Room" => new InsertRandomRoomNode
             {
                 Id = n.Id,
