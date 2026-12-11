@@ -1,5 +1,6 @@
 using PlateUpSeedTools.Engine.Data;
 using PlateUpSeedTools.Engine.Seeding;
+using PlateUpSeedTools.Engine.Shop;
 using PlateUpSeedTools.Infrastructure.Cache;
 using PlateUpSeedTools.Web.Contracts;
 using PlateUpSeedTools.Web.Rendering;
@@ -8,7 +9,7 @@ namespace PlateUpSeedTools.Web.Endpoints;
 
 /// <summary>
 /// Link-preview (Discord / Twitter / etc.) support for the home page: <c>/og/home.png</c> is a generated 1200x630 card showing a real
-/// layout of the "seed of the day", and <c>/</c> serves index.html with that image's URL stamped with today's date so unfurlers that
+/// layout of the weekly seeded run, and <c>/</c> serves index.html with that image's URL stamped with today's date so unfurlers that
 /// cache images by URL (Discord does, for a long time) pick up each day's new card.
 /// </summary>
 public static class SocialEndpoints
@@ -22,6 +23,13 @@ public static class SocialEndpoints
     public static void MapSocialEndpoints(this WebApplication app)
     {
         app.MapGet(ImagePath, GetHomeCard);
+        app.MapGet("/api/seeded-runs/weekly", (GameDataRepository repo) =>
+        {
+            var (run, slug) = CurrentWeekly(repo, DateTime.UtcNow);
+            return run is null
+                ? Results.NotFound()
+                : Results.Ok(new { run.Seed, Setting = run.SettingName, Slug = slug, run.Season, run.SeasonalOverride, run.Source, Preview = $"/preview/{slug}/{run.Seed}" });
+        });
 
         // The static-file middleware would otherwise answer "/" with the untouched index.html (Program.cs does not use UseDefaultFiles).
         app.MapGet("/", (IWebHostEnvironment env) =>
@@ -43,13 +51,14 @@ public static class SocialEndpoints
             }
         }
 
-        var layout = await PickSeedOfTheDay(repo, cache, DateTime.UtcNow);
+        var (run, slug) = CurrentWeekly(repo, DateTime.UtcNow);
+        var (layout, _) = await LayoutEndpoints.ResolveLayout(slug, run?.Seed ?? "cuddle", repo, cache);
         if (layout is null)
         {
             return Results.NotFound();
         }
 
-        var png = SocialCardRenderer.Render(layout, env.WebRootPath);
+        var png = SocialCardRenderer.Render(layout, env.WebRootPath, run?.SettingName);
         lock (CardLock)
         {
             _card = (today, png);
@@ -62,33 +71,21 @@ public static class SocialEndpoints
         Results.File(png, "image/png", lastModified: null, entityTag: null, enableRangeProcessing: false);
 
     /// <summary>
-    /// A deterministic setting + seed per UTC day (so every server instance and every request that day agrees), drawn from the
-    /// game's own friendly seed alphabet. Tries a few candidates in case one fails to lay out, then falls back to a fixed seed.
+    /// The game's REAL weekly seeded run for the current UTC date (Engine.Seeding.SeededRuns, verified against GTL's dump): its seed and
+    /// setting, mapped onto this site's settings by forced-layout id (any setting without one is "normal"). Falls back to a fixed seed
+    /// only if the seeded-run data is missing.
     /// </summary>
-    internal static async Task<LayoutResponse?> PickSeedOfTheDay(GameDataRepository repo, ICacheStore<LayoutResponse> cache, DateTime utcNow)
+    internal static (WeeklyRun? Run, string Slug) CurrentWeekly(GameDataRepository repo, DateTime utcNow)
     {
-        var settings = repo.ListSettings().OrderBy(s => s.Slug, StringComparer.Ordinal).ToList();
-        var dayNumber = (int)(utcNow.Date - DateTime.UnixEpoch).TotalDays;
-        var rng = new System.Random(unchecked(dayNumber * 7919 + 17));
-
-        for (var attempt = 0; attempt < 6; attempt++)
+        var run = WeeklyRunResolver.Resolve(repo.SeededRunData, utcNow, ShopSeasons.FromDate(utcNow));
+        if (run is null)
         {
-            var setting = settings[rng.Next(settings.Count)];
-            var seed = new string(Enumerable.Range(0, Seed.MaxLength).Select(_ => Seed.FriendlyCharacters[rng.Next(Seed.FriendlyCharacters.Length)]).ToArray());
-            try
-            {
-                var (layout, _) = await LayoutEndpoints.ResolveLayout(setting.Slug, seed, repo, cache);
-                if (layout is not null)
-                {
-                    return layout;
-                }
-            }
-            catch (Exception)
-            {
-                // A seed that can't be laid out - try the next candidate.
-            }
+            return (null, "normal");
         }
 
-        return (await LayoutEndpoints.ResolveLayout("normal", "cuddle", repo, cache)).Layout;
+        var slug = run.ForceLayoutId != 0
+            ? repo.ListSettings().FirstOrDefault(s => repo.GetSetting(s.Slug).ForceLayoutId == run.ForceLayoutId)?.Slug ?? "normal"
+            : "normal";
+        return (run, slug);
     }
 }

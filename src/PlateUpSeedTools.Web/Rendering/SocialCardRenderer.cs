@@ -21,13 +21,13 @@ public static class SocialCardRenderer
     private static readonly SKColor AccentStrong = SKColor.Parse("#ff9142");
     private static readonly SKColor PanelBorder = SKColor.Parse("#3a2c20");
 
-    public static byte[] Render(LayoutResponse layout, string webRootPath)
+    public static byte[] Render(LayoutResponse layout, string webRootPath, string? settingCaption = null)
     {
         using var bitmap = new SKBitmap(Width, Height);
         using var canvas = new SKCanvas(bitmap);
         DrawBackground(canvas);
         DrawBranding(canvas);
-        DrawLayoutCard(canvas, layout, webRootPath);
+        DrawLayoutCard(canvas, layout, webRootPath, settingCaption ?? layout.SettingName);
 
         using var image = SKImage.FromBitmap(bitmap);
         using var data = image.Encode(SKEncodedImageFormat.Png, 100);
@@ -108,7 +108,7 @@ public static class SocialCardRenderer
         canvas.DrawText("pu.scooom.com", left, 574, SKTextAlign.Left, urlFont, paint);
     }
 
-    private static void DrawLayoutCard(SKCanvas canvas, LayoutResponse layout, string webRootPath)
+    private static void DrawLayoutCard(SKCanvas canvas, LayoutResponse layout, string webRootPath, string caption)
     {
         var png = LayoutImageRenderer.Render(layout, webRootPath);
         using var layoutBitmap = SKBitmap.Decode(png);
@@ -155,6 +155,6 @@ public static class SocialCardRenderer
         // Caption: this is a real layout, here is which one.
         using var captionFont = new SKFont { Size = 21, Embolden = true };
         using var captionPaint = new SKPaint { Color = Muted, IsAntialias = true };
-        canvas.DrawText($"Seed of the day: {layout.Seed} · {layout.SettingName}", cx, 584, SKTextAlign.Center, captionFont, captionPaint);
+        canvas.DrawText($"This week\u2019s seed: {layout.Seed} \u00b7 {caption}", cx, 584, SKTextAlign.Center, captionFont, captionPaint);
     }
 }

@@ -1,0 +1,107 @@
+{
+  "settings": [
+    {
+      "id": -405456638,
+      "fixedRunSeason": 0,
+      "forceLayoutId": 0,
+      "name": "Autumn"
+    },
+    {
+      "id": -851159532,
+      "fixedRunSeason": 2,
+      "forceLayoutId": -791067106,
+      "name": "North Pole"
+    },
+    {
+      "id": 507410699,
+      "fixedRunSeason": 0,
+      "forceLayoutId": -1207945624,
+      "name": "Lake"
+    },
+    {
+      "id": 1766067755,
+      "fixedRunSeason": 0,
+      "forceLayoutId": 0,
+      "name": "Romantic"
+    },
+    {
+      "id": 1736695492,
+      "fixedRunSeason": 0,
+      "forceLayoutId": 0,
+      "name": "Turbo"
+    },
+    {
+      "id": 1970109064,
+      "fixedRunSeason": 0,
+      "forceLayoutId": -1203731809,
+      "name": "Coffee Shop"
+    },
+    {
+      "id": -31920316,
+      "fixedRunSeason": 0,
+      "forceLayoutId": 206333080,
+      "name": "Bakery"
+    },
+    {
+      "id": 424841351,
+      "fixedRunSeason": 0,
+      "forceLayoutId": 394042671,
+      "name": "Witch Hut"
+    },
+    {
+      "id": 726229627,
+      "fixedRunSeason": 1,
+      "forceLayoutId": 394042671,
+      "name": "Witch Hut"
+    },
+    {
+      "id": 1997966387,
+      "fixedRunSeason": 0,
+      "forceLayoutId": 724701224,
+      "name": "Upton Abbey"
+    },
+    {
+      "id": 206822591,
+      "fixedRunSeason": 0,
+      "forceLayoutId": -921257357,
+      "name": "Banquet Hall"
+    },
+    {
+      "id": -1864626837,
+      "fixedRunSeason": 2,
+      "forceLayoutId": -921257357,
+      "name": "Elf Banquet"
+    },
+    {
+      "id": -1864906012,
+      "fixedRunSeason": 0,
+      "forceLayoutId": 0,
+      "name": "Alpine"
+    },
+    {
+      "id": 2002876295,
+      "fixedRunSeason": 0,
+      "forceLayoutId": 0,
+      "name": "City"
+    },
+    {
+      "id": 447437163,
+      "fixedRunSeason": 0,
+      "forceLayoutId": 0,
+      "name": "Country"
+    },
+    {
+      "id": 82131534,
+      "fixedRunSeason": 0,
+      "forceLayoutId": 0,
+      "name": "Halloween"
+    }
+  ],
+  "fixedRunSettings": [
+    447437163,
+    2002876295,
+    -1864906012,
+    -405456638,
+    1766067755
+  ]
+}

@@ -1,3 +1,4 @@
+using PlateUpSeedTools.Engine.Seeding;
 using System.Collections.Concurrent;
 using System.Text.Json;
 using PlateUpSeedTools.Engine.Layouts;
@@ -62,7 +63,17 @@ public sealed class GameDataRepository
             ? JsonSerializer.Deserialize<ShopMenuData>(File.ReadAllText(dishesPath), JsonOptions) ?? new ShopMenuData()
             : new ShopMenuData();
         _dishShopDataById = _shopMenu.Dishes.GroupBy(d => d.Id).ToDictionary(g => g.Key, g => g.First());
+
+        var seededPath = Path.Combine(dataRoot, "seeded-runs.json");
+        _seededRuns = File.Exists(seededPath)
+            ? JsonSerializer.Deserialize<SeededRunData>(File.ReadAllText(seededPath), JsonOptions) ?? new SeededRunData()
+            : new SeededRunData();
     }
+
+    private readonly SeededRunData _seededRuns;
+
+    /// <summary>RestaurantSetting list in GameData order + the FixedRunSetting pool (GTL "Run seeded-run dump"); see <see cref="Seeding.SeededRuns"/>.</summary>
+    public SeededRunData SeededRunData => _seededRuns;
 
     /// <summary>Menu/process/ingredient/provider data used by the shop's course, process-or-ingredient and theme filters.</summary>
     public ShopMenuData ShopMenu => _shopMenu;
