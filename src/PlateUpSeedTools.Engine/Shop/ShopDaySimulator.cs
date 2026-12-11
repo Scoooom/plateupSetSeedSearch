@@ -21,10 +21,9 @@ public sealed record ShopDayResult(int Day, IReadOnlyList<ShopSlotResult> Slots)
 /// Don't "fix" this to auto-place like the card system - that's a deliberate divergence, not an
 /// oversight (see KitchenApplianceState's doc comment for why a future search phase needs this).
 ///
-/// v1 simplifications (see docs/game-domain-knowledge.md for the full list): BaseUpgradedShopChance
-/// ignores CUpgradedShopChance/CGrantsShopDiscount/January-red-envelope bonuses (none modeled,
-/// assumed inactive); Season defaults to Normal; CShopStaple bonus-staple source and
-/// CRemovesShopBlueprint slot-count reduction are both unmodeled (empty/0).
+/// Card-driven inputs (bonus staples, ExtraShopBlueprints -> CRemovesShopBlueprint, CUpgradedShopChance) come from ShopCardState; the
+/// default (none) is a run with no shop cards. Not modeled: CGrantsShopDiscount/January-red-envelope bonuses (price only); Season
+/// defaults to Normal.
 /// </summary>
 public sealed class ShopDaySimulator
 {
@@ -36,11 +35,16 @@ public sealed class ShopDaySimulator
     private readonly IReadOnlySet<int>? _bonusStapleApplianceIds;
     private readonly int _currentSeason;
     private readonly ShopMenuContext? _menu;
+    private readonly int _extraShopBlueprints;
+    private readonly IReadOnlyList<float>? _upgradedShopChances;
 
     public ShopDaySimulator(
         GameDataRepository repo, Seed seed, KitchenApplianceState kitchen,
-        IReadOnlySet<int>? bonusStapleApplianceIds = null, int currentSeason = 0, ShopMenuContext? menu = null)
+        IReadOnlySet<int>? bonusStapleApplianceIds = null, int currentSeason = 0, ShopMenuContext? menu = null,
+        int extraShopBlueprints = 0, IReadOnlyList<float>? upgradedShopChances = null)
     {
+        _extraShopBlueprints = extraShopBlueprints;
+        _upgradedShopChances = upgradedShopChances;
         _repo = repo;
         _seed = seed;
         _kitchen = kitchen;
@@ -62,13 +66,21 @@ public sealed class ShopDaySimulator
         // groups within EndOfDayProgressionGroup).
         var options = ShopOptionEvaluator.BuildDailyOptions(_repo, _kitchen, _bonusStapleApplianceIds, _currentSeason, menu: _menu);
         var availableStapleCount = options.Count(o => o.TakesStapleSlot);
-        var requestedSlots = ShopDifficultyHelpers.GetSlotRequests(day, availableStapleCount);
+        var requestedSlots = ShopDifficultyHelpers.GetSlotRequests(day, availableStapleCount, -_extraShopBlueprints);
 
         // One continuing RNG stream for the whole day - no .UseSubcontext(1) here (that's only used,
         // separately, around GetPostTiles()'s letter-position stream in the real game, irrelevant to
         // *which* appliance is picked - see class doc / game-domain-knowledge.md).
         var rng = new FixedSeedContext(_seed, unchecked(ShopCategorySeed * 1231231 + day)).CreateRandom();
         var upgradedChance = ShopDifficultyHelpers.BaseUpgradedShopChance(day);
+        if (_upgradedShopChances is not null)
+        {
+            // HandleNewShop: foreach CUpgradedShopChance: num += (1f - num) * item.Chance (float arithmetic).
+            foreach (var cardChance in _upgradedShopChances)
+            {
+                upgradedChance += (1f - upgradedChance) * cardChance;
+            }
+        }
 
         var tmpOffered = new HashSet<int>();
         var slots = new List<ShopSlotResult>();

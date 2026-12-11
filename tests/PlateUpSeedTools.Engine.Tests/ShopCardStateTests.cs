@@ -20,6 +20,7 @@ public class ShopCardStateTests
         [
             new ShopEffectData { Kind = "card", Id = 30, AddStaple = 900 },
             new ShopEffectData { Kind = "card", Id = 31, ExtraShopBlueprints = 1 },
+            new ShopEffectData { Kind = "card", Id = 33, ExtraShopBlueprints = 2, UpgradedShopChance = 0.25 },
             new ShopEffectData { Kind = "appliance", Id = 32, AddStaple = 901 },
         ],
     };
@@ -43,6 +44,27 @@ public class ShopCardStateTests
         Assert.Empty(state.DishIds);
         Assert.Equal(0, state.ThemeFlags);
         Assert.Empty(state.BonusStapleApplianceIds);
+    }
+
+    [Fact]
+    public void ExtraBlueprintsAddUpAndUpgradedChancesAreCollected()
+    {
+        var state = ShopCardState.FromOwnedCards(Data(), [31, 33]);
+
+        Assert.Equal(3, state.ExtraShopBlueprints);
+        Assert.Equal([0.25f], state.UpgradedShopChances);
+    }
+
+    [Fact]
+    public void ExtraBlueprintsGrowTheNormalShopAndTheDecorationDay()
+    {
+        // CRemovesShopBlueprint{Count=-n}: n more slots on a normal day (staples unchanged), n more Decoration slots on day%5.
+        var normal = ShopDifficultyHelpers.GetSlotRequests(2, availableStapleTaggedOptionCount: 10, removedShopCount: -3);
+        Assert.Equal(8, normal.Count);
+        Assert.Equal(ShopDifficultyHelpers.StapleCount(2), normal.Count(t => t == ShoppingTags.Basic));
+
+        var decor = ShopDifficultyHelpers.GetSlotRequests(5, 10, -3);
+        Assert.Equal(11, decor.Count(t => t == ShoppingTags.Decoration));
     }
 
     [Fact]

@@ -24,7 +24,7 @@ public static class OtFriendlyChecker
             ? profile.RequiredApplianceIds
             : StartingKitchenBuilder.Build(repo, profile.RequiredApplianceIds, cards.DishIds));
         var menu = cards is null ? null : ShopMenuContext.FromCardState(repo, cards);
-        var sim = new ShopDaySimulator(repo, seed, kitchen, cards?.BonusStapleApplianceIds, currentSeason, menu);
+        var sim = new ShopDaySimulator(repo, seed, kitchen, cards?.BonusStapleApplianceIds, currentSeason, menu, cards?.ExtraShopBlueprints ?? 0, cards?.UpgradedShopChances);
 
         if (!OffersResearchDesk(sim, 1))
         {
