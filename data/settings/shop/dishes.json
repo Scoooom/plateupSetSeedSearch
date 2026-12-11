@@ -1,0 +1,5115 @@
+{
+  "cleanProcessId": 620897674,
+  "dishes": [
+    {
+      "id": -2122069505,
+      "name": "Tacos - Lettuce",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -65594226
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        1193867305
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -2071275506,
+      "name": "Onion Pizza",
+      "type": 2,
+      "requiresCleaning": true,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -755280170,
+        1378842682,
+        -201067776,
+        -1900989960,
+        793377380,
+        1242961771
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        },
+        {
+          "id": -1706154991,
+          "pseudoFor": 1972879238
+        },
+        {
+          "id": -523839730,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        -117339838,
+        925796718,
+        -2042103798,
+        -1963699221,
+        380220741,
+        -712909563
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        },
+        {
+          "applianceId": -1068749602,
+          "count": 1
+        },
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -1998930853,
+      "name": "Breakfast Extras",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        1242961771,
+        313161428
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        -712909563,
+        -1097889139
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -1992316049,
+      "name": "Mushroom Pies",
+      "type": 1,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        313161428,
+        1378842682
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        },
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        },
+        {
+          "id": -523839730,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        -1097889139,
+        925796718
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        },
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        },
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -1974675533,
+      "name": "Spaghetti II: Extra Starch",
+      "type": 0,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [],
+      "menu": [],
+      "dedicatedProviderIds": [],
+      "processAppliances": [],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -1802123036,
+      "name": "Vegetable Pies",
+      "type": 1,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        1378842682,
+        -1944015682,
+        -1774883004
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        },
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        },
+        {
+          "id": -523839730,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        925796718,
+        -452101383,
+        -1573812073
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        },
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        },
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -1795285445,
+      "name": "Giant Sandwiches",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": true,
+      "minimumIngredientIds": [],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [],
+      "menu": [
+        {
+          "itemId": -527624731,
+          "phase": 1
+        }
+      ],
+      "dedicatedProviderIds": [],
+      "processAppliances": [],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -1778969928,
+      "name": "Burgers",
+      "type": 0,
+      "requiresCleaning": true,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -1756808590,
+        793377380,
+        1150879908
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": -884392267,
+          "phase": 1
+        }
+      ],
+      "dedicatedProviderIds": [
+        759552160,
+        380220741,
+        385684499
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -1759612454,
+      "name": "Dumpling - Soy Sauce",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        1190974918
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [],
+      "menu": [],
+      "dedicatedProviderIds": [
+        -471813067
+      ],
+      "processAppliances": [],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -1745179096,
+      "name": "Onion Rings",
+      "type": 3,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -201067776,
+        1378842682
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        },
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": -1086687302,
+          "phase": 3
+        }
+      ],
+      "dedicatedProviderIds": [
+        -2042103798,
+        925796718
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        },
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -1742801708,
+      "name": "Bamboo",
+      "type": 3,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -1635701703,
+        1657174953,
+        -486398094
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": 2037858460,
+          "phase": 3
+        }
+      ],
+      "dedicatedProviderIds": [
+        -2092567672,
+        -266993023,
+        -957949759
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -1716993344,
+      "name": "Thin Cut Steaks",
+      "type": 1,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        1256038534
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": 1173464355,
+          "phase": 1
+        }
+      ],
+      "dedicatedProviderIds": [
+        1800865634
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -1693098895,
+      "name": "Cake Flavour - Lemon",
+      "type": 5,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        2094624730
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": 51761947,
+          "phase": 2
+        }
+      ],
+      "dedicatedProviderIds": [
+        1470180731
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -1656665053,
+      "name": "Tacos - Tomato",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        1242961771
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        -712909563
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -1653221873,
+      "name": "Stir Fry",
+      "type": 0,
+      "requiresCleaning": true,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -1944015682,
+        -1774883004,
+        793377380,
+        1271508828,
+        -2135410839
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        },
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": -361808208,
+          "phase": 1
+        }
+      ],
+      "dedicatedProviderIds": [
+        -452101383,
+        -1573812073,
+        380220741,
+        -1201769154,
+        314862254
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        },
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -1528287489,
+      "name": "",
+      "type": 0,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        1378842682,
+        1657174953
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        },
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        },
+        {
+          "id": -523839730,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": -1842891105,
+          "phase": 1
+        }
+      ],
+      "dedicatedProviderIds": [
+        925796718,
+        -266993023
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        },
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        },
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -1501485763,
+      "name": "Spaghetti Bolognese",
+      "type": 1,
+      "requiresCleaning": true,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -2047874552,
+        -823534126,
+        1657174953,
+        -486398094,
+        793377380,
+        1242961771
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        },
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": -1711635749,
+          "phase": 1
+        }
+      ],
+      "dedicatedProviderIds": [
+        -1541798751,
+        -182748008,
+        -266993023,
+        -957949759,
+        380220741,
+        -712909563
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        },
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -1460640973,
+      "name": "Roast - Gravy",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -201067776,
+        -486398094,
+        1657174953
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        -2042103798,
+        -957949759,
+        -266993023
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -1451591918,
+      "name": "Sundaes II: Homemade",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        1069000119,
+        -849164789,
+        329108931,
+        1626110274,
+        578808284
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": -523839730,
+          "pseudoFor": 0
+        },
+        {
+          "id": -1853370850,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        783588616,
+        -2133205155,
+        120342736,
+        -217313684,
+        1872560572
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        },
+        {
+          "applianceId": -1857890774,
+          "count": 2
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -1438205860,
+      "name": "Fajitas - Salsa",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        1242961771,
+        -720902876,
+        -201067776
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        -712909563,
+        -870467526,
+        -2042103798
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -1409566802,
+      "name": "Dessert Waffles",
+      "type": 5,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [],
+      "menu": [],
+      "dedicatedProviderIds": [],
+      "processAppliances": [],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -1405391769,
+      "name": "Affogato",
+      "type": 5,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        364023067,
+        1570518340
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [],
+      "menu": [
+        {
+          "itemId": -249136431,
+          "phase": 2
+        }
+      ],
+      "dedicatedProviderIds": [
+        -1609758240,
+        -1533430406
+      ],
+      "processAppliances": [],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -1315816541,
+      "name": "Fajitas - Guacamole",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        1242961771,
+        370822297,
+        -720902876,
+        -201067776
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        -712909563,
+        -1809492459,
+        -870467526,
+        -2042103798
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -1289628495,
+      "name": "Roast Potato",
+      "type": 3,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -1972529263
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": -939434748,
+          "phase": 3
+        }
+      ],
+      "dedicatedProviderIds": [
+        44541785
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -1272159363,
+      "name": "Sandwiches",
+      "type": 0,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": true,
+      "minimumIngredientIds": [
+        1378842682,
+        164425076,
+        -65594226,
+        1242961771
+      ],
+      "beneficialIngredientIds": [
+        1657174953
+      ],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        },
+        {
+          "id": -523839730,
+          "pseudoFor": 0
+        },
+        {
+          "id": -1706154991,
+          "pseudoFor": 1972879238
+        }
+      ],
+      "menu": [
+        {
+          "itemId": 359143701,
+          "phase": 1
+        }
+      ],
+      "dedicatedProviderIds": [
+        925796718,
+        -1673135814,
+        1193867305,
+        -712909563
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        },
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        },
+        {
+          "applianceId": -1068749602,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -1243742384,
+      "name": "Roast - Stuffing",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -201067776,
+        1378842682,
+        1657174953
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        },
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        },
+        {
+          "id": -523839730,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        -2042103798,
+        925796718,
+        -266993023
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        },
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        },
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -1199743580,
+      "name": "Breakfast Beans",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        75221795,
+        -486398094
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        1807525572,
+        -957949759
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -1192928429,
+      "name": "Steak Topping - Mushroom",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        313161428
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        -1097889139
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -1166412657,
+      "name": "Doughnut",
+      "type": 5,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -329134625,
+        1755299639,
+        1378842682,
+        329108931,
+        1626110274,
+        -849164789,
+        -1900989960,
+        -486398094
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": -523839730,
+          "pseudoFor": 0
+        },
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        2136474391,
+        961148621,
+        925796718,
+        120342736,
+        -217313684,
+        -2133205155,
+        -1963699221,
+        -957949759
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        },
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -1115351824,
+      "name": "Cake Batter",
+      "type": 0,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [],
+      "menu": [],
+      "dedicatedProviderIds": [],
+      "processAppliances": [],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -1091625127,
+      "name": "Fresh Patties",
+      "type": 2,
+      "requiresCleaning": true,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -1756808590,
+        793377380,
+        1755299639,
+        1306214641
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        },
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        759552160,
+        380220741,
+        961148621,
+        -484165118
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        },
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -1081939710,
+      "name": "Cake Flavour - Chocolate",
+      "type": 0,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        1069000119
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        783588616
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -1015158173,
+      "name": "Broccoli Cheese Soup",
+      "type": 4,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -1774883004,
+        -486398094,
+        -755280170,
+        1657174953,
+        -201067776
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": 1384211889,
+          "phase": 0
+        }
+      ],
+      "dedicatedProviderIds": [
+        -1573812073,
+        -957949759,
+        -117339838,
+        -266993023,
+        -2042103798
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -997241706,
+      "name": "Meat Soup",
+      "type": 4,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        1306214641,
+        -201067776,
+        -486398094,
+        1657174953
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": 1684936685,
+          "phase": 0
+        }
+      ],
+      "dedicatedProviderIds": [
+        -484165118,
+        -2042103798,
+        -957949759,
+        -266993023
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -960612653,
+      "name": "Fajitas - Crema",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        329108931,
+        -720902876
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        120342736,
+        -870467526
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -959076098,
+      "name": "Steak",
+      "type": 0,
+      "requiresCleaning": true,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        1306214641,
+        793377380
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": -1034349623,
+          "phase": 1
+        }
+      ],
+      "dedicatedProviderIds": [
+        -484165118,
+        380220741
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -953651922,
+      "name": "Steak Sauce - Mushroom",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        313161428,
+        1657174953,
+        -201067776,
+        -486398094
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        },
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        -1097889139,
+        -266993023,
+        -2042103798,
+        -957949759
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        },
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -862637543,
+      "name": "Potato Salad",
+      "type": 1,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -1900989960,
+        1755299639,
+        -1972529263,
+        -486398094,
+        -201067776,
+        1657174953
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        },
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": -2053442418,
+          "phase": 1
+        }
+      ],
+      "dedicatedProviderIds": [
+        -1963699221,
+        961148621,
+        44541785,
+        -957949759,
+        -2042103798,
+        -266993023
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        },
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -851525606,
+      "name": "Steak Topping - Tomato",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        1242961771
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        -712909563
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -823626125,
+      "name": "Fajitas - Bell Peppers",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -105883218
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        -1374072955
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -810134986,
+      "name": "Cake Flavour - Coffee",
+      "type": 5,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        364023067
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": -1316622579,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": -19982058,
+          "phase": 2
+        }
+      ],
+      "dedicatedProviderIds": [
+        -1609758240
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1609758240,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -780950614,
+      "name": "Fajitas - Onion",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -201067776
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        -2042103798
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -778718372,
+      "name": "Sandwich - Mayo",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": true,
+      "minimumIngredientIds": [
+        1755299639,
+        -1900989960
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        },
+        {
+          "id": -523839730,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        961148621,
+        -1963699221
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        },
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -748153238,
+      "name": "Parsnip Soup",
+      "type": 4,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -1292421471,
+        -201067776,
+        -486398094,
+        1657174953
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": 839521437,
+          "phase": 0
+        }
+      ],
+      "dedicatedProviderIds": [
+        -760735962,
+        -2042103798,
+        -957949759,
+        -266993023
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -740215310,
+      "name": "Extra Milk",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        329108931
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [],
+      "menu": [],
+      "dedicatedProviderIds": [
+        120342736
+      ],
+      "processAppliances": [],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -696561631,
+      "name": "Extra Sugar",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -849164789
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [],
+      "menu": [],
+      "dedicatedProviderIds": [
+        -2133205155
+      ],
+      "processAppliances": [],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -690833761,
+      "name": "Giant Sundaes",
+      "type": 5,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [],
+      "menu": [
+        {
+          "itemId": -1990180123,
+          "phase": 2
+        }
+      ],
+      "dedicatedProviderIds": [],
+      "processAppliances": [],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -643878280,
+      "name": "Spiny Fish",
+      "type": 1,
+      "requiresCleaning": true,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        793377380
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": -491640227,
+          "phase": 1
+        }
+      ],
+      "dedicatedProviderIds": [
+        380220741
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -525525407,
+      "name": "Fajitas - Cheese",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -755280170
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        -117339838
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -520693398,
+      "name": "Fries",
+      "type": 3,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -1972529263
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        },
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": -259844528,
+          "phase": 3
+        }
+      ],
+      "dedicatedProviderIds": [
+        44541785
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        },
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -469306490,
+      "name": "Sandwich - Cheese",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": true,
+      "minimumIngredientIds": [
+        -755280170
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        -117339838
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -437161441,
+      "name": "Bamboo Stir Fry",
+      "type": 1,
+      "requiresCleaning": true,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        1271508828,
+        -2135410839,
+        -1635701703,
+        -1944015682,
+        793377380,
+        -1774883004,
+        -486398094,
+        1657174953
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        },
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        -1201769154,
+        314862254,
+        -2092567672,
+        -452101383,
+        380220741,
+        -1573812073,
+        -957949759,
+        -266993023
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        },
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -338554380,
+      "name": "Sweetcorn",
+      "type": 3,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [],
+      "menu": [],
+      "dedicatedProviderIds": [],
+      "processAppliances": [],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -297968808,
+      "name": "Crab Cake",
+      "type": 1,
+      "requiresCleaning": true,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        793377380,
+        1378842682,
+        1755299639
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        },
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": 1939124686,
+          "phase": 1
+        }
+      ],
+      "dedicatedProviderIds": [
+        380220741,
+        925796718,
+        961148621
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        },
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -278713285,
+      "name": "Hot Dog - Mustard",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -1114203942
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [],
+      "menu": [],
+      "dedicatedProviderIds": [
+        -117356585
+      ],
+      "processAppliances": [],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -243820179,
+      "name": "Fish Selection",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        107399665
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [],
+      "menu": [],
+      "dedicatedProviderIds": [
+        -609358791
+      ],
+      "processAppliances": [],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -233806503,
+      "name": "Tomato Soup",
+      "type": 4,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        1242961771,
+        -201067776,
+        -486398094,
+        1657174953
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        },
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": 894680043,
+          "phase": 0
+        }
+      ],
+      "dedicatedProviderIds": [
+        -712909563,
+        -2042103798,
+        -957949759,
+        -266993023
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        },
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -211821608,
+      "name": "Apple Pies",
+      "type": 5,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        1378842682,
+        681117884
+      ],
+      "beneficialIngredientIds": [
+        1657174953
+      ],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        },
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        },
+        {
+          "id": -523839730,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": 82666420,
+          "phase": 2
+        }
+      ],
+      "dedicatedProviderIds": [
+        925796718,
+        -905438738
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        },
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        },
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -204178430,
+      "name": "Steak Stir Fry",
+      "type": 1,
+      "requiresCleaning": true,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        1271508828,
+        -2135410839,
+        1306214641,
+        -1944015682,
+        793377380,
+        -1774883004
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        },
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        -1201769154,
+        314862254,
+        -484165118,
+        -452101383,
+        380220741,
+        -1573812073
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        },
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -154288300,
+      "name": "Horseradish Sauce",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -36620538
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        -1566800806
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -141282934,
+      "name": "Latte",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        364023067,
+        329108931
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": -1316622579,
+          "pseudoFor": 0
+        },
+        {
+          "id": 510796221,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": 184647209,
+          "phase": 2
+        }
+      ],
+      "dedicatedProviderIds": [
+        -1609758240,
+        120342736
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1609758240,
+          "count": 1
+        },
+        {
+          "applianceId": -557736569,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -133939790,
+      "name": "Pies",
+      "type": 0,
+      "requiresCleaning": true,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        1378842682,
+        1306214641,
+        793377380
+      ],
+      "beneficialIngredientIds": [
+        1657174953
+      ],
+      "requiredProcesses": [
+        {
+          "id": -1706154991,
+          "pseudoFor": 1972879238
+        },
+        {
+          "id": -523839730,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": 861630222,
+          "phase": 1
+        }
+      ],
+      "dedicatedProviderIds": [
+        925796718,
+        -484165118,
+        380220741
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1068749602,
+          "count": 1
+        },
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -95393944,
+      "name": "Ice Cream - Bananas",
+      "type": 5,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [],
+      "menu": [],
+      "dedicatedProviderIds": [],
+      "processAppliances": [],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -85470894,
+      "name": "Black Coffee",
+      "type": 5,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        364023067
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": -1316622579,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": -1293050650,
+          "phase": 2
+        }
+      ],
+      "dedicatedProviderIds": [
+        -1609758240
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1609758240,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -81988936,
+      "name": "Ice Cream - Nuts",
+      "type": 5,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [],
+      "menu": [],
+      "dedicatedProviderIds": [],
+      "processAppliances": [],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -72176411,
+      "name": "Toast Sandwich",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": true,
+      "minimumIngredientIds": [],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": -1706154991,
+          "pseudoFor": 1972879238
+        }
+      ],
+      "menu": [
+        {
+          "itemId": 1453228675,
+          "phase": 1
+        }
+      ],
+      "dedicatedProviderIds": [],
+      "processAppliances": [
+        {
+          "applianceId": -1068749602,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": -2075899,
+      "name": "English Breakfast",
+      "type": 0,
+      "requiresCleaning": true,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        793377380,
+        1378842682
+      ],
+      "beneficialIngredientIds": [
+        1657174953
+      ],
+      "requiredProcesses": [
+        {
+          "id": -523839730,
+          "pseudoFor": 0
+        },
+        {
+          "id": -1706154991,
+          "pseudoFor": 1972879238
+        }
+      ],
+      "menu": [
+        {
+          "itemId": 1754241573,
+          "phase": 1
+        }
+      ],
+      "dedicatedProviderIds": [
+        380220741,
+        925796718
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        },
+        {
+          "applianceId": -1068749602,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 12170609,
+      "name": "Cherry Pies",
+      "type": 5,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -2056677123,
+        1378842682
+      ],
+      "beneficialIngredientIds": [
+        1657174953
+      ],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": 1842093636,
+          "phase": 2
+        }
+      ],
+      "dedicatedProviderIds": [
+        148543530,
+        925796718
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 16318784,
+      "name": "Coffee",
+      "type": 0,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        364023067
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": -1316622579,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": -1293050650,
+          "phase": 2
+        }
+      ],
+      "dedicatedProviderIds": [
+        -1609758240
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1609758240,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 50572378,
+      "name": "Extra Gravy",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -201067776,
+        -486398094,
+        1657174953,
+        917493319
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        -2042103798,
+        -957949759,
+        -266993023,
+        -947924550
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 137627410,
+      "name": "Seaweed",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        1297982178
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        595306349
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 243846255,
+      "name": "Fish Selection",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        2113587247
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [],
+      "menu": [],
+      "dedicatedProviderIds": [
+        -609358791
+      ],
+      "processAppliances": [],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 274986412,
+      "name": "Oysters",
+      "type": 1,
+      "requiresCleaning": true,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        793377380
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": 403539963,
+          "phase": 1
+        }
+      ],
+      "dedicatedProviderIds": [
+        380220741
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 284612652,
+      "name": "Strawberry Trifle",
+      "type": 5,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        1626110274,
+        1116040881,
+        329108931,
+        578808284
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        },
+        {
+          "id": -523839730,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": -2046446910,
+          "phase": 2
+        }
+      ],
+      "dedicatedProviderIds": [
+        -217313684,
+        602693523,
+        120342736,
+        1872560572
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        },
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 312770813,
+      "name": "Cheese Board",
+      "type": 5,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        681117884,
+        -626784042,
+        -755280170,
+        609827370
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": 1639948793,
+          "phase": 2
+        }
+      ],
+      "dedicatedProviderIds": [
+        -905438738,
+        235423916,
+        -117339838,
+        1834063794
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 330865089,
+      "name": "Beef Wellington",
+      "type": 1,
+      "requiresCleaning": true,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        1605072344,
+        793377380,
+        1378842682,
+        -1683868697,
+        313161428,
+        1626110274
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        },
+        {
+          "id": -1706154991,
+          "pseudoFor": 1972879238
+        },
+        {
+          "id": -523839730,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": 161461862,
+          "phase": 1
+        }
+      ],
+      "dedicatedProviderIds": [
+        -215543585,
+        380220741,
+        925796718,
+        1043887807,
+        -1097889139,
+        -217313684
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        },
+        {
+          "applianceId": -1068749602,
+          "count": 1
+        },
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 364243605,
+      "name": "Mashed Potato",
+      "type": 3,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -486398094,
+        -1972529263,
+        1657174953
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        },
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": 107345299,
+          "phase": 3
+        }
+      ],
+      "dedicatedProviderIds": [
+        -957949759,
+        44541785,
+        -266993023
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        },
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 367917843,
+      "name": "Dumplings",
+      "type": 0,
+      "requiresCleaning": true,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        1378842682,
+        1306214641,
+        -1944015682,
+        793377380
+      ],
+      "beneficialIngredientIds": [
+        1657174953
+      ],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        },
+        {
+          "id": -523839730,
+          "pseudoFor": 0
+        },
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": -1938035042,
+          "phase": 1
+        }
+      ],
+      "dedicatedProviderIds": [
+        925796718,
+        -484165118,
+        -452101383,
+        380220741
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        },
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        },
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 368792675,
+      "name": "Sandwich - Toppers",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": true,
+      "minimumIngredientIds": [
+        892659864,
+        1384381531
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [],
+      "menu": [],
+      "dedicatedProviderIds": [
+        -1434800013,
+        -74499940
+      ],
+      "processAppliances": [],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 372460604,
+      "name": "Salad Toppings",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        892659864,
+        -201067776
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [],
+      "menu": [],
+      "dedicatedProviderIds": [
+        -1434800013,
+        -2042103798
+      ],
+      "processAppliances": [],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 373996608,
+      "name": "Ice Cream",
+      "type": 5,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        1570518340
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [],
+      "menu": [
+        {
+          "itemId": -1307479546,
+          "phase": 2
+        }
+      ],
+      "dedicatedProviderIds": [
+        -1533430406
+      ],
+      "processAppliances": [],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 400765800,
+      "name": "Pumpkin Pies",
+      "type": 5,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -165143951,
+        1378842682
+      ],
+      "beneficialIngredientIds": [
+        1657174953
+      ],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        },
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        },
+        {
+          "id": -523839730,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": -126602470,
+          "phase": 2
+        }
+      ],
+      "dedicatedProviderIds": [
+        -1055654549,
+        925796718
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        },
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        },
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 431260200,
+      "name": "Sundae Syrups",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        2105393112,
+        -764053970
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [],
+      "menu": [],
+      "dedicatedProviderIds": [
+        825737084,
+        483880621
+      ],
+      "processAppliances": [],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 489625163,
+      "name": "Roast Parsnips",
+      "type": 3,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -1292421471,
+        -2033676398
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        },
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": -804100621,
+          "phase": 3
+        }
+      ],
+      "dedicatedProviderIds": [
+        -760735962,
+        -24460348
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        },
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 506626805,
+      "name": "Tacos",
+      "type": 0,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": true,
+      "minimumIngredientIds": [
+        111245472,
+        -2047874552,
+        -1190642520
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": 244927287,
+          "phase": 1
+        }
+      ],
+      "dedicatedProviderIds": [
+        -5840756,
+        -1541798751,
+        745886540
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 509698083,
+      "name": "Brussel Sprouts",
+      "type": 3,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        245646070,
+        -2033676398
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        },
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": 1462956808,
+          "phase": 3
+        }
+      ],
+      "dedicatedProviderIds": [
+        -201912116,
+        -24460348
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        },
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 525953646,
+      "name": "Sandwich - Eggs",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": true,
+      "minimumIngredientIds": [
+        1755299639
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        },
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        961148621
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        },
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 527730590,
+      "name": "Poached Pear",
+      "type": 5,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -486398094,
+        -436951442,
+        -849164789,
+        1657174953
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": -546071096,
+          "phase": 2
+        }
+      ],
+      "dedicatedProviderIds": [
+        -957949759,
+        -1727691416,
+        -2133205155,
+        -266993023
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 536093200,
+      "name": "Nut Roast",
+      "type": 1,
+      "requiresCleaning": true,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        609827370,
+        793377380,
+        -201067776
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        },
+        {
+          "id": -1706154991,
+          "pseudoFor": 1972879238
+        }
+      ],
+      "menu": [
+        {
+          "itemId": -1934880099,
+          "phase": 1
+        }
+      ],
+      "dedicatedProviderIds": [
+        1834063794,
+        380220741,
+        -2042103798
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        },
+        {
+          "applianceId": -1068749602,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 544487102,
+      "name": "Fajitas",
+      "type": 0,
+      "requiresCleaning": true,
+      "isMainThatDoesNotNeedPlates": true,
+      "minimumIngredientIds": [
+        -759016206,
+        1306214641,
+        111245472,
+        -65594226
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        },
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": 1122662087,
+          "phase": 1
+        }
+      ],
+      "dedicatedProviderIds": [
+        -2137213147,
+        -484165118,
+        -5840756,
+        1193867305
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        },
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 550743424,
+      "name": "Pizza",
+      "type": 0,
+      "requiresCleaning": true,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        1378842682,
+        -1900989960,
+        -755280170,
+        1242961771,
+        793377380
+      ],
+      "beneficialIngredientIds": [
+        1657174953
+      ],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        },
+        {
+          "id": -1706154991,
+          "pseudoFor": 1972879238
+        },
+        {
+          "id": -523839730,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": -1087205958,
+          "phase": 1
+        }
+      ],
+      "dedicatedProviderIds": [
+        925796718,
+        -1963699221,
+        -117339838,
+        -712909563,
+        380220741
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        },
+        {
+          "applianceId": -1068749602,
+          "count": 1
+        },
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 620309357,
+      "name": "Sundaes I: Scoops",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        1570518340,
+        1116040881
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [],
+      "menu": [],
+      "dedicatedProviderIds": [
+        -1533430406,
+        602693523
+      ],
+      "processAppliances": [],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 627241196,
+      "name": "Cupcake",
+      "type": 5,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        723989167,
+        1755299639,
+        1378842682,
+        329108931,
+        1626110274,
+        -849164789
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": -1706154991,
+          "pseudoFor": 1972879238
+        },
+        {
+          "id": -523839730,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        -315287689,
+        961148621,
+        925796718,
+        120342736,
+        -217313684,
+        -2133205155
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1068749602,
+          "count": 1
+        },
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 641008296,
+      "name": "Club Sandwiches",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": true,
+      "minimumIngredientIds": [
+        -1831502471,
+        1755299639,
+        -1900989960
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [],
+      "menu": [
+        {
+          "itemId": -1370653249,
+          "phase": 1
+        }
+      ],
+      "dedicatedProviderIds": [
+        -1506824829,
+        961148621,
+        -1963699221
+      ],
+      "processAppliances": [],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 670300431,
+      "name": "",
+      "type": 0,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -1574653982
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 675343178,
+      "name": "Tacos - Cheese",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -755280170
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        -117339838
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 693878802,
+      "name": "Fajitas - Tomato",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        1242961771
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        -712909563
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 706991842,
+      "name": "Tacos - Onion",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -201067776
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        -2042103798
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 803049136,
+      "name": "Lasagne",
+      "type": 1,
+      "requiresCleaning": true,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        1521319349,
+        -2047874552,
+        1605072344,
+        329108931,
+        1378842682,
+        -486398094,
+        793377380,
+        1242961771,
+        -2080052245
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": -1706154991,
+          "pseudoFor": 1972879238
+        },
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        },
+        {
+          "id": -523839730,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": 82891941,
+          "phase": 1
+        }
+      ],
+      "dedicatedProviderIds": [
+        -2077197906,
+        -1541798751,
+        -215543585,
+        120342736,
+        925796718,
+        -957949759,
+        380220741,
+        -712909563,
+        -1339944542
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1068749602,
+          "count": 1
+        },
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        },
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 878396172,
+      "name": "Christmas Crackers",
+      "type": 4,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        749675166
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [],
+      "menu": [
+        {
+          "itemId": 749675166,
+          "phase": 0
+        }
+      ],
+      "dedicatedProviderIds": [
+        303858729
+      ],
+      "processAppliances": [],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 934171642,
+      "name": "Sundaes",
+      "type": 0,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        1570518340,
+        1116040881
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [],
+      "menu": [
+        {
+          "itemId": 1695786399,
+          "phase": 2
+        }
+      ],
+      "dedicatedProviderIds": [
+        -1533430406,
+        602693523
+      ],
+      "processAppliances": [],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 965292477,
+      "name": "Cheeseburgers",
+      "type": 2,
+      "requiresCleaning": true,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -1756808590,
+        793377380,
+        1150879908,
+        -755280170
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        },
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        759552160,
+        380220741,
+        385684499,
+        -117339838
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        },
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 1064343768,
+      "name": "Stir Fry - Soy Sauce",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        1190974918
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [],
+      "menu": [],
+      "dedicatedProviderIds": [
+        -471813067
+      ],
+      "processAppliances": [],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 1103885337,
+      "name": "Cake Stand",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        41735497
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [],
+      "menu": [],
+      "dedicatedProviderIds": [
+        143484231
+      ],
+      "processAppliances": [],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 1113735761,
+      "name": "Cakes",
+      "type": 0,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -622622812,
+        1755299639,
+        1378842682,
+        1626110274,
+        -849164789,
+        1069000119
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": -1706154991,
+          "pseudoFor": 1972879238
+        },
+        {
+          "id": -523839730,
+          "pseudoFor": 0
+        },
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": -1303191076,
+          "phase": 2
+        }
+      ],
+      "dedicatedProviderIds": [
+        -1723125645,
+        961148621,
+        925796718,
+        -217313684,
+        -2133205155,
+        783588616
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1068749602,
+          "count": 1
+        },
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        },
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        }
+      ],
+      "alsoAddRecipeIds": [
+        -1081939710,
+        -1115351824,
+        1902212503
+      ]
+    },
+    {
+      "id": 1168007081,
+      "name": "Corn on the Cob",
+      "type": 3,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        529258958
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": -1640761177,
+          "phase": 3
+        }
+      ],
+      "dedicatedProviderIds": [
+        976574457
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 1298035216,
+      "name": "Burger Toppings",
+      "type": 2,
+      "requiresCleaning": true,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -1756808590,
+        793377380,
+        1242961771,
+        1150879908,
+        -201067776
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        },
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        759552160,
+        380220741,
+        -712909563,
+        385684499,
+        -2042103798
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        },
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 1316998108,
+      "name": "Sponge Cake",
+      "type": 5,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        933861469,
+        1755299639,
+        1378842682,
+        329108931,
+        1626110274,
+        -849164789
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": -1706154991,
+          "pseudoFor": 1972879238
+        },
+        {
+          "id": -523839730,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        -660310536,
+        961148621,
+        925796718,
+        120342736,
+        -217313684,
+        -2133205155
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1068749602,
+          "count": 1
+        },
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 1356267749,
+      "name": "Salad",
+      "type": 0,
+      "requiresCleaning": true,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -65594226,
+        1242961771,
+        793377380
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": -1835015742,
+          "phase": 1
+        }
+      ],
+      "dedicatedProviderIds": [
+        1193867305,
+        -712909563,
+        380220741
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 1380953991,
+      "name": "Broccoli",
+      "type": 3,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -1774883004,
+        -486398094,
+        1657174953
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": -1520921913,
+          "phase": 3
+        }
+      ],
+      "dedicatedProviderIds": [
+        -1573812073,
+        -957949759,
+        -266993023
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 1384317454,
+      "name": "Bone-in Steaks",
+      "type": 1,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -315069952
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": -783008587,
+          "phase": 1
+        }
+      ],
+      "dedicatedProviderIds": [
+        269523389
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 1393945424,
+      "name": "Pumpkin Seed",
+      "type": 4,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -165143951
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": 1018675021,
+          "phase": 0
+        }
+      ],
+      "dedicatedProviderIds": [
+        -1055654549
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 1398180456,
+      "name": "Roast - Cranberry Sauce",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        1474921248,
+        -849164789
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        735786885,
+        -2133205155
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 1398671754,
+      "name": "Tea",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        574857689,
+        -1721929071,
+        712770280,
+        1657174953
+      ],
+      "beneficialIngredientIds": [
+        1657174953
+      ],
+      "requiredProcesses": [],
+      "menu": [
+        {
+          "itemId": -908710218,
+          "phase": 2
+        }
+      ],
+      "dedicatedProviderIds": [
+        -1598460622,
+        1377093570,
+        -762638188,
+        -266993023
+      ],
+      "processAppliances": [],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 1411587046,
+      "name": "Spaghetti I: Traditional Recipe",
+      "type": 0,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [],
+      "menu": [],
+      "dedicatedProviderIds": [],
+      "processAppliances": [],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 1434421325,
+      "name": "Mushroom Pizza",
+      "type": 2,
+      "requiresCleaning": true,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        1378842682,
+        -1900989960,
+        -755280170,
+        1242961771,
+        793377380,
+        313161428
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        },
+        {
+          "id": -1706154991,
+          "pseudoFor": 1972879238
+        },
+        {
+          "id": -523839730,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        925796718,
+        -1963699221,
+        -117339838,
+        -712909563,
+        380220741,
+        -1097889139
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        },
+        {
+          "applianceId": -1068749602,
+          "count": 1
+        },
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 1436814208,
+      "name": "Breakfast Eggs",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        1755299639
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        },
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        961148621
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        },
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 1442262270,
+      "name": "Fish Fillet",
+      "type": 1,
+      "requiresCleaning": true,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        793377380
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        },
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": 1011454010,
+          "phase": 1
+        }
+      ],
+      "dedicatedProviderIds": [
+        380220741
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        },
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 1551533879,
+      "name": "Roasts",
+      "type": 0,
+      "requiresCleaning": true,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -1831502471,
+        793377380
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": -1706154991,
+          "pseudoFor": 1972879238
+        }
+      ],
+      "menu": [
+        {
+          "itemId": 1792757441,
+          "phase": 1
+        }
+      ],
+      "dedicatedProviderIds": [
+        -1506824829,
+        380220741
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1068749602,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 1570910782,
+      "name": "Apple Salad",
+      "type": 1,
+      "requiresCleaning": true,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -65594226,
+        1242961771,
+        793377380,
+        681117884,
+        609827370,
+        -1900989960,
+        1755299639
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": 599544171,
+          "phase": 1
+        }
+      ],
+      "dedicatedProviderIds": [
+        1193867305,
+        -712909563,
+        380220741,
+        -905438738,
+        1834063794,
+        -1963699221,
+        961148621
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 1609120418,
+      "name": "Brownies",
+      "type": 5,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        1069000119,
+        122760125,
+        1755299639,
+        1378842682,
+        1626110274,
+        -849164789
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": -1706154991,
+          "pseudoFor": 1972879238
+        },
+        {
+          "id": -523839730,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        783588616,
+        -2135982034,
+        961148621,
+        925796718,
+        -217313684,
+        -2133205155
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1068749602,
+          "count": 1
+        },
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 1626323920,
+      "name": "Hot Dogs",
+      "type": 0,
+      "requiresCleaning": true,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        756326364,
+        793377380,
+        1702717896,
+        -1075930689
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": 1702578261,
+          "phase": 1
+        }
+      ],
+      "dedicatedProviderIds": [
+        -1132411297,
+        380220741,
+        1799769627,
+        -965827229
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 1642878331,
+      "name": "Mushroom Stir Fry",
+      "type": 1,
+      "requiresCleaning": true,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        313161428,
+        -1774883004,
+        -1944015682,
+        793377380,
+        1271508828,
+        -2135410839
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        },
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        -1097889139,
+        -1573812073,
+        -452101383,
+        380220741,
+        -1201769154,
+        314862254
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        },
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 1651927267,
+      "name": "Cheesy Spaghetti",
+      "type": 1,
+      "requiresCleaning": true,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        1378842682,
+        -823534126,
+        1657174953,
+        -486398094,
+        793377380,
+        329108931,
+        1605072344,
+        -755280170
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        },
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": -383718493,
+          "phase": 1
+        }
+      ],
+      "dedicatedProviderIds": [
+        925796718,
+        -182748008,
+        -266993023,
+        -957949759,
+        380220741,
+        120342736,
+        -215543585,
+        -117339838
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        },
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 1696424557,
+      "name": "Mandarin Starter",
+      "type": 4,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        1291848678
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [],
+      "menu": [
+        {
+          "itemId": -263257027,
+          "phase": 0
+        },
+        {
+          "itemId": 226055037,
+          "phase": 0
+        }
+      ],
+      "dedicatedProviderIds": [
+        -1210117767
+      ],
+      "processAppliances": [],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 1743900205,
+      "name": "Fish",
+      "type": 0,
+      "requiresCleaning": true,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        1592653566,
+        793377380,
+        1244918234
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": 536781335,
+          "phase": 1
+        },
+        {
+          "itemId": -1608542149,
+          "phase": 1
+        }
+      ],
+      "dedicatedProviderIds": [
+        -609358791,
+        380220741,
+        -1735137431
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 1764920765,
+      "name": "Spaghetti",
+      "type": 0,
+      "requiresCleaning": true,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -823534126,
+        1657174953,
+        -486398094,
+        793377380,
+        1242961771
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        },
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": 1900532137,
+          "phase": 1
+        }
+      ],
+      "dedicatedProviderIds": [
+        -182748008,
+        -266993023,
+        -957949759,
+        380220741,
+        -712909563
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        },
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 1847735819,
+      "name": "Bread",
+      "type": 4,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        1378842682,
+        -626784042
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": 1503471951,
+          "phase": 0
+        }
+      ],
+      "dedicatedProviderIds": [
+        925796718,
+        235423916
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 1879652468,
+      "name": "Sundae Toppings",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -2056677123,
+        609827370
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 2087693779,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        148543530,
+        1834063794
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 1902212503,
+      "name": "Cookies",
+      "type": 0,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -622622812,
+        1755299639,
+        1378842682,
+        1626110274,
+        -849164789
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": -1706154991,
+          "pseudoFor": 1972879238
+        },
+        {
+          "id": -523839730,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        -1723125645,
+        961148621,
+        925796718,
+        -217313684,
+        -2133205155
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1068749602,
+          "count": 1
+        },
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 1916300984,
+      "name": "Thick Cut Steaks",
+      "type": 1,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -45632521
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": 1067846341,
+          "phase": 1
+        }
+      ],
+      "dedicatedProviderIds": [
+        -1507801323
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 1949143515,
+      "name": "Sticky Toffee Pudding",
+      "type": 5,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -486398094,
+        1626110274,
+        1886457527,
+        -849164789,
+        329108931,
+        1378842682,
+        1755299639,
+        1657174953,
+        723989167
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        },
+        {
+          "id": -523839730,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": -276001645,
+          "phase": 2
+        }
+      ],
+      "dedicatedProviderIds": [
+        -957949759,
+        -217313684,
+        -546749992,
+        -2133205155,
+        120342736,
+        925796718,
+        961148621,
+        -266993023,
+        -315287689
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        },
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 1984233383,
+      "name": "Pumpkin Soup",
+      "type": 4,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        1657174953,
+        -201067776,
+        -165143951,
+        -486398094
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": 790436685,
+          "phase": 0
+        }
+      ],
+      "dedicatedProviderIds": [
+        -266993023,
+        -2042103798,
+        -1055654549,
+        -957949759
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 1993353331,
+      "name": "Yorkshire Puddings",
+      "type": 3,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        723989167,
+        329108931,
+        1755299639,
+        1626110274,
+        1378842682,
+        -1900989960
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": -523839730,
+          "pseudoFor": 0
+        },
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": 680795266,
+          "phase": 3
+        }
+      ],
+      "dedicatedProviderIds": [
+        -315287689,
+        120342736,
+        961148621,
+        -217313684,
+        925796718,
+        -1963699221
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1248669347,
+          "count": 1
+        },
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 2012685115,
+      "name": "Carrot Soup",
+      "type": 4,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        1657174953,
+        -201067776,
+        -1944015682,
+        -486398094
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": 409276704,
+          "phase": 0
+        }
+      ],
+      "dedicatedProviderIds": [
+        -266993023,
+        -2042103798,
+        -452101383,
+        -957949759
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 2074054556,
+      "name": "Steak Sauce - Red Wine Jus",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        -486398094,
+        -201067776,
+        1657174953,
+        1387195911
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": 1972879238,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [],
+      "dedicatedProviderIds": [
+        -957949759,
+        -2042103798,
+        -266993023,
+        -1353971407
+      ],
+      "processAppliances": [
+        {
+          "applianceId": 1154757341,
+          "count": 2
+        }
+      ],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 2105828628,
+      "name": "Ice Cream - Strawberry",
+      "type": 5,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [],
+      "menu": [],
+      "dedicatedProviderIds": [],
+      "processAppliances": [],
+      "alsoAddRecipeIds": []
+    },
+    {
+      "id": 2133632711,
+      "name": "Iced Coffee",
+      "type": 2,
+      "requiresCleaning": false,
+      "isMainThatDoesNotNeedPlates": false,
+      "minimumIngredientIds": [
+        364023067,
+        -442824475
+      ],
+      "beneficialIngredientIds": [],
+      "requiredProcesses": [
+        {
+          "id": -1316622579,
+          "pseudoFor": 0
+        }
+      ],
+      "menu": [
+        {
+          "itemId": -1388933833,
+          "phase": 2
+        }
+      ],
+      "dedicatedProviderIds": [
+        -1609758240,
+        801015432
+      ],
+      "processAppliances": [
+        {
+          "applianceId": -1609758240,
+          "count": 1
+        }
+      ],
+      "alsoAddRecipeIds": []
+    }
+  ],
+  "themeSources": [
+    {
+      "kind": "card",
+      "id": -1857686620,
+      "name": "Affordable",
+      "addsTheme": 2
+    },
+    {
+      "kind": "card",
+      "id": -1641333859,
+      "name": "Formal",
+      "addsTheme": 8
+    },
+    {
+      "kind": "card",
+      "id": -1323758054,
+      "name": "Exclusive",
+      "addsTheme": 1
+    },
+    {
+      "kind": "card",
+      "id": -1086090066,
+      "name": "Treat - Affordable Aesthetic",
+      "addsTheme": 4
+    },
+    {
+      "kind": "card",
+      "id": 5738470,
+      "name": "Treat - Exclusive Extravagance",
+      "addsTheme": 1
+    },
+    {
+      "kind": "card",
+      "id": 378288802,
+      "name": "Refined",
+      "addsTheme": 32
+    },
+    {
+      "kind": "card",
+      "id": 761584062,
+      "name": "Treat - Charming Character",
+      "addsTheme": 4
+    },
+    {
+      "kind": "card",
+      "id": 898820513,
+      "name": "Treat - Fancy Feelings",
+      "addsTheme": 8
+    },
+    {
+      "kind": "card",
+      "id": 1293847744,
+      "name": "Charming",
+      "addsTheme": 4
+    }
+  ],
+  "processes": [
+    {
+      "id": -2063819574,
+      "name": "Extinguish Fire",
+      "pseudoFor": 0,
+      "basicEnablingApplianceId": 1286554202,
+      "enablingCount": 1
+    },
+    {
+      "id": -2048664109,
+      "name": "Clean - Soak",
+      "pseudoFor": 0,
+      "basicEnablingApplianceId": 0,
+      "enablingCount": 1
+    },
+    {
+      "id": -1853370850,
+      "name": "Freeze",
+      "pseudoFor": 0,
+      "basicEnablingApplianceId": -1857890774,
+      "enablingCount": 2
+    },
+    {
+      "id": -1706154991,
+      "name": "Require Oven",
+      "pseudoFor": 1972879238,
+      "basicEnablingApplianceId": -1068749602,
+      "enablingCount": 1
+    },
+    {
+      "id": -1677305898,
+      "name": "Chair Interaction",
+      "pseudoFor": 0,
+      "basicEnablingApplianceId": 0,
+      "enablingCount": 1
+    },
+    {
+      "id": -1622218557,
+      "name": "Copy",
+      "pseudoFor": 0,
+      "basicEnablingApplianceId": -729493805,
+      "enablingCount": 1
+    },
+    {
+      "id": -1546354633,
+      "name": "Enchant",
+      "pseudoFor": 0,
+      "basicEnablingApplianceId": -292467039,
+      "enablingCount": 1
+    },
+    {
+      "id": -1316622579,
+      "name": "Fill Coffee",
+      "pseudoFor": 0,
+      "basicEnablingApplianceId": -1609758240,
+      "enablingCount": 1
+    },
+    {
+      "id": -1204622729,
+      "name": "Cool Off",
+      "pseudoFor": 0,
+      "basicEnablingApplianceId": 0,
+      "enablingCount": 0
+    },
+    {
+      "id": -523839730,
+      "name": "Knead",
+      "pseudoFor": 0,
+      "basicEnablingApplianceId": -1248669347,
+      "enablingCount": 1
+    },
+    {
+      "id": 298778045,
+      "name": "Bring New Customer",
+      "pseudoFor": 0,
+      "basicEnablingApplianceId": 238041352,
+      "enablingCount": 1
+    },
+    {
+      "id": 510796221,
+      "name": "Froth Milk",
+      "pseudoFor": 0,
+      "basicEnablingApplianceId": -557736569,
+      "enablingCount": 1
+    },
+    {
+      "id": 620897674,
+      "name": "Clean",
+      "pseudoFor": 0,
+      "basicEnablingApplianceId": 0,
+      "enablingCount": 1
+    },
+    {
+      "id": 623753606,
+      "name": "Purchase",
+      "pseudoFor": 0,
+      "basicEnablingApplianceId": 862493270,
+      "enablingCount": 1
+    },
+    {
+      "id": 742419440,
+      "name": "Upgrade",
+      "pseudoFor": 0,
+      "basicEnablingApplianceId": 1139247360,
+      "enablingCount": 1
+    },
+    {
+      "id": 1393363605,
+      "name": "Steep Tea",
+      "pseudoFor": 0,
+      "basicEnablingApplianceId": 0,
+      "enablingCount": 1
+    },
+    {
+      "id": 1972879238,
+      "name": "Cook",
+      "pseudoFor": 0,
+      "basicEnablingApplianceId": 1154757341,
+      "enablingCount": 2
+    },
+    {
+      "id": 2087693779,
+      "name": "Chop",
+      "pseudoFor": 0,
+      "basicEnablingApplianceId": -1248669347,
+      "enablingCount": 1
+    }
+  ]
+}

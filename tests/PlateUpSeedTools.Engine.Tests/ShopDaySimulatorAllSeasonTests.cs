@@ -92,6 +92,35 @@ public class ShopDaySimulatorAllSeasonTests
         }
     }
 
+    private const int PiesId = -133939790;
+
+    [Theory]
+    [MemberData(nameof(Oracle))]
+    public void ProductionKitchenAndMenuFiltersMatchShopSim(int season, int[][] expected)
+    {
+        // What a real search uses: layout required appliances + the starting dish's appliances + the Booking Desk (no decor), with
+        // the course / process-or-ingredient / theme filters driven by the dish's menu data (data/settings/shop/dishes.json).
+        var repo = new GameDataRepository(Path.Combine(AppContext.BaseDirectory, "data", "settings"));
+        var seed = new Seed("bbbg");
+        var profile = repo.ResolveLayoutProfile("normal", seed);
+        var kitchen = new KitchenApplianceState(StartingKitchenBuilder.Build(repo, profile.RequiredApplianceIds, [PiesId]));
+        var menu = ShopMenuContext.FromOwnedDishes(repo, [PiesId]);
+        var sim = new ShopDaySimulator(repo, seed, kitchen, currentSeason: season, menu: menu);
+
+        var actual = new List<int[]> { Offers(sim, 1), Offers(sim, 2) };
+        kitchen.PlaceAppliance(ResearchDeskId);
+        actual.Add(Offers(sim, 3));
+        kitchen.TossAppliance(ResearchDeskId);
+        actual.Add(Offers(sim, 4));
+
+        for (var i = 0; i < expected.Length; i++)
+        {
+            Assert.True(
+                expected[i].SequenceEqual(actual[i]),
+                $"season {season} day {i + 1}: expected [{string.Join(",", expected[i])}] but got [{string.Join(",", actual[i])}]");
+        }
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(1)]

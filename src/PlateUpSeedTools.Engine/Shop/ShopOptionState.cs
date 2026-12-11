@@ -26,6 +26,17 @@ public sealed class ShopOptionState
     /// <summary>Appliance.ShopRequirementFilter (0 = none, 1 = RefreshableProvider).</summary>
     public int ShopRequirementFilter { get; init; }
 
+    public IReadOnlyList<int> RequiresPhaseForShopIds { get; init; } = [];
+
+    public IReadOnlyList<int> RequiresProcessForShopIds { get; init; } = [];
+
+    public IReadOnlyList<int> RequiresIngredientForShopIds { get; init; } = [];
+
+    public bool SellOnlyIfPlatesNeeded { get; init; }
+
+    /// <summary>Appliance.ThemeRequired (DecorationType flags; 0 = none).</summary>
+    public int ThemeRequired { get; init; }
+
     public bool IsRemoved { get; set; }
 
     public ShopStapleType Staple { get; set; } = ShopStapleType.NonStaple;

@@ -35,16 +35,18 @@ public sealed class ShopDaySimulator
     private readonly KitchenApplianceState _kitchen;
     private readonly IReadOnlySet<int>? _bonusStapleApplianceIds;
     private readonly int _currentSeason;
+    private readonly ShopMenuContext? _menu;
 
     public ShopDaySimulator(
         GameDataRepository repo, Seed seed, KitchenApplianceState kitchen,
-        IReadOnlySet<int>? bonusStapleApplianceIds = null, int currentSeason = 0)
+        IReadOnlySet<int>? bonusStapleApplianceIds = null, int currentSeason = 0, ShopMenuContext? menu = null)
     {
         _repo = repo;
         _seed = seed;
         _kitchen = kitchen;
         _bonusStapleApplianceIds = bonusStapleApplianceIds;
         _currentSeason = currentSeason;
+        _menu = menu;
     }
 
     /// <summary>
@@ -58,7 +60,7 @@ public sealed class ShopDaySimulator
         // ShopOptionGroup pass completing before HandleNewShop.OnUpdate reads the (already-tagged)
         // CShopBuilderOptions (HandleNewShop has no OrderFirst, so it runs after both OrderFirst
         // groups within EndOfDayProgressionGroup).
-        var options = ShopOptionEvaluator.BuildDailyOptions(_repo, _kitchen, _bonusStapleApplianceIds, _currentSeason);
+        var options = ShopOptionEvaluator.BuildDailyOptions(_repo, _kitchen, _bonusStapleApplianceIds, _currentSeason, menu: _menu);
         var availableStapleCount = options.Count(o => o.TakesStapleSlot);
         var requestedSlots = ShopDifficultyHelpers.GetSlotRequests(day, availableStapleCount);
 

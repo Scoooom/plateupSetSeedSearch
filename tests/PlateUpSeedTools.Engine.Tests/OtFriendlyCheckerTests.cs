@@ -41,6 +41,27 @@ public class OtFriendlyCheckerTests
             OtFriendlyChecker.Matches(repo, new Seed("test"), "normal", Christmas));
     }
 
+    private const int PiesId = -133939790;
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void SeedBbbg_WithPiesMenu_IsOtFriendlyInEverySeason(int season)
+    {
+        // The all-season test seed with the starting dish's appliances and menu-driven filters (what a real search passes).
+        var repo = LoadRepo();
+        Assert.True(OtFriendlyChecker.Matches(repo, new Seed("bbbg"), "normal", season, ownedDishIds: [PiesId]));
+    }
+
+    [Fact]
+    public void RealRun_WithPiesMenu_TestIsOtFriendlyInChristmasButNotNormal()
+    {
+        var repo = LoadRepo();
+        Assert.True(OtFriendlyChecker.Matches(repo, new Seed("test"), "normal", Christmas, ownedDishIds: [PiesId]));
+        Assert.False(OtFriendlyChecker.Matches(repo, new Seed("test"), "normal", 0, ownedDishIds: [PiesId]));
+    }
+
     [Fact]
     public void SeedGggg_UnderNormalSetting_IsNotOtFriendly()
     {

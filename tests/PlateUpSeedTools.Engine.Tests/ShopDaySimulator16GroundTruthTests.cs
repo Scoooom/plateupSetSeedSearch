@@ -132,6 +132,44 @@ public class ShopDaySimulator16GroundTruthTests
         }
     }
 
+    [Fact]
+    public void ProductionKitchenAndMenuFiltersMatchTheRealRun()
+    {
+        // Same real run, but with the kitchen/filters a real search uses (no captured kitchen): layout required appliances +
+        // Pies' appliances + the Booking Desk, and the menu-driven course / process-or-ingredient / theme filters.
+        const int piesId = -133939790;
+        var repo = new GameDataRepository(Path.Combine(AppContext.BaseDirectory, "data", "settings"));
+        var seed = new Seed("test");
+        var profile = repo.ResolveLayoutProfile("normal", seed);
+        var kitchen = new KitchenApplianceState(StartingKitchenBuilder.Build(repo, profile.RequiredApplianceIds, [piesId]));
+        var sim = new ShopDaySimulator(repo, seed, kitchen, currentSeason: 2, menu: ShopMenuContext.FromOwnedDishes(repo, [piesId]));
+
+        var actual = new List<int[]> { Offers(sim, 1), Offers(sim, 2) };
+        kitchen.PlaceAppliance(ResearchDeskId);
+        actual.Add(Offers(sim, 3));
+        kitchen.TossAppliance(ResearchDeskId);
+        actual.Add(Offers(sim, 4));
+
+        for (var i = 0; i < RealOffers.Length; i++)
+        {
+            Assert.True(
+                RealOffers[i].SequenceEqual(actual[i]),
+                $"day {i + 1}: expected [{string.Join(",", RealOffers[i])}] but got [{string.Join(",", actual[i])}]");
+        }
+    }
+
+    [Fact]
+    public void MenuFiltersActuallyRemoveOptions()
+    {
+        // Guards against the three menu filters silently being no-ops: with Pies' menu, strictly more options are removed.
+        const int piesId = -133939790;
+        var repo = new GameDataRepository(Path.Combine(AppContext.BaseDirectory, "data", "settings"));
+        var kitchen = new KitchenApplianceState(StartingKitchenBuilder.Build(repo, [], [piesId]));
+        var without = ShopOptionEvaluator.BuildDailyOptions(repo, kitchen, currentSeason: 2).Count(o => o.IsRemoved);
+        var with = ShopOptionEvaluator.BuildDailyOptions(repo, kitchen, currentSeason: 2, menu: ShopMenuContext.FromOwnedDishes(repo, [piesId])).Count(o => o.IsRemoved);
+        Assert.True(with > without, $"expected menu filters to remove more options (without menu {without}, with menu {with})");
+    }
+
     private static int[] Offers(ShopDaySimulator sim, int day) =>
         sim.SimulateDay(day).Slots.Select(s => s.ApplianceId ?? 0).ToArray();
 }

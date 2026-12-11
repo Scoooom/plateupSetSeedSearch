@@ -34,7 +34,8 @@ public static class ShopOptionEvaluator
         KitchenApplianceState kitchen,
         IReadOnlySet<int>? bonusStapleApplianceIds = null,
         int currentSeason = 0 /* Season.Normal - real game drives this from wall-clock time, not the seed; v1 always builds the Normal-season pool */,
-        bool hasRefreshableProvider = false)
+        bool hasRefreshableProvider = false,
+        ShopMenuContext? menu = null)
     {
         var bonusStaples = bonusStapleApplianceIds ?? new HashSet<int>();
 
@@ -52,8 +53,22 @@ public static class ShopOptionEvaluator
                 RequiresForShopIds = a.RequiresForShopIds,
                 BlockedByApplianceIds = a.BlockedByApplianceIds,
                 ShopRequirementFilter = a.ShopRequirementFilter,
+                RequiresPhaseForShopIds = a.RequiresPhaseForShopIds,
+                RequiresProcessForShopIds = a.RequiresProcessForShopIds,
+                RequiresIngredientForShopIds = a.RequiresIngredientForShopIds,
+                SellOnlyIfPlatesNeeded = a.SellOnlyIfPlatesNeeded,
+                ThemeRequired = a.ThemeRequired,
             })
             .ToList();
+
+        // FilterByTheme (menu context only): a theme-restricted appliance needs all of its decoration flags active.
+        if (menu is not null)
+        {
+            foreach (var option in options)
+            {
+                FilterByTheme(option, menu);
+            }
+        }
 
         foreach (var option in options)
         {
@@ -79,7 +94,20 @@ public static class ShopOptionEvaluator
             FilterByRequirements(option, hasRefreshableProvider);
         }
 
-        // FilterByRequiredCourse / FilterByRequiredProcessOrIngredient still stubbed - see class doc.
+        // FilterByRequiredCourse + FilterByRequiredProcessOrIngredient need the owned dishes' menu data; without a
+        // ShopMenuContext they are skipped (always-pass), the previous behavior.
+        if (menu is not null)
+        {
+            foreach (var option in options)
+            {
+                FilterByRequiredCourse(option, menu);
+            }
+
+            foreach (var option in options)
+            {
+                FilterByRequiredProcessOrIngredient(option, menu);
+            }
+        }
 
         foreach (var option in options)
         {
@@ -118,6 +146,43 @@ public static class ShopOptionEvaluator
     }
 
     /// <summary>Step 4, port of FilterByRequiredAppliances.OriginalLambdaBody/HasRequirements - byte-verified.</summary>
+    private static void FilterByTheme(ShopOptionState option, ShopMenuContext menu)
+    {
+        if (!option.IsRemoved && option.ThemeRequired != 0 && (menu.ThemeFlags & option.ThemeRequired) != option.ThemeRequired)
+        {
+            option.IsRemoved = true;
+        }
+    }
+
+    private static void FilterByRequiredCourse(ShopOptionState option, ShopMenuContext menu)
+    {
+        if (option.IsRemoved || option.Staple == ShopStapleType.BonusStaple)
+        {
+            return;
+        }
+
+        var phaseOk = option.RequiresPhaseForShopIds.Count == 0 || option.RequiresPhaseForShopIds.Any(menu.CurrentPhases.Contains);
+        option.IsRemoved |= !phaseOk;
+        option.IsRemoved |= option.SellOnlyIfPlatesNeeded && !menu.RequiresPlates;
+    }
+
+    private static void FilterByRequiredProcessOrIngredient(ShopOptionState option, ShopMenuContext menu)
+    {
+        if (option.IsRemoved || option.Staple is ShopStapleType.BonusStaple or ShopStapleType.WhenMissing)
+        {
+            return;
+        }
+
+        if (option.RequiresProcessForShopIds.Count == 0 && option.RequiresIngredientForShopIds.Count == 0)
+        {
+            return;
+        }
+
+        var required = option.RequiresProcessForShopIds.Any(menu.RequiredProcessIds.Contains)
+            || option.RequiresIngredientForShopIds.Any(menu.RequiredIngredientIds.Contains);
+        option.IsRemoved |= !required;
+    }
+
     private static void FilterByRequirements(ShopOptionState option, bool hasRefreshableProvider)
     {
         const int refreshableProvider = 1; // ShopRequirementFilter.RefreshableProvider

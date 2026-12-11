@@ -14,11 +14,16 @@ public static class OtFriendlyChecker
 {
     public const int ResearchDeskId = 1139247360;
 
-    public static bool Matches(GameDataRepository repo, Seed seed, string settingSlug, int currentSeason = 0)
+    public static bool Matches(GameDataRepository repo, Seed seed, string settingSlug, int currentSeason = 0, IReadOnlyCollection<int>? ownedDishIds = null)
     {
         var profile = repo.ResolveLayoutProfile(settingSlug, seed);
-        var kitchen = new KitchenApplianceState(profile.RequiredApplianceIds);
-        var sim = new ShopDaySimulator(repo, seed, kitchen, currentSeason: currentSeason);
+        // With the run's owned dishes: the starting kitchen includes the dish's appliances + the Booking Desk and the
+        // menu-driven shop filters apply. Without them (null) it is the older layout-required-only model.
+        var kitchen = new KitchenApplianceState(ownedDishIds is null
+            ? profile.RequiredApplianceIds
+            : StartingKitchenBuilder.Build(repo, profile.RequiredApplianceIds, ownedDishIds));
+        var menu = ownedDishIds is null ? null : ShopMenuContext.FromOwnedDishes(repo, ownedDishIds);
+        var sim = new ShopDaySimulator(repo, seed, kitchen, currentSeason: currentSeason, menu: menu);
 
         if (!OffersResearchDesk(sim, 1))
         {

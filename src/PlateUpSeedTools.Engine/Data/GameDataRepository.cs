@@ -20,6 +20,8 @@ public sealed class GameDataRepository
     private readonly Dictionary<string, CardScheduleData> _cardSchedulesBySlug;
     private readonly Dictionary<int, ShopApplianceData> _shopAppliancesById;
     private readonly List<ShopApplianceData> _shopAppliancesInGameDataOrder;
+    private readonly ShopMenuData _shopMenu;
+    private readonly Dictionary<int, DishShopData> _dishShopDataById;
     private readonly ConcurrentDictionary<string, LayoutProfileInfo> _layoutProfileCache = new();
     private readonly ConcurrentDictionary<string, IReadOnlyList<LayoutCandidate>> _layoutCandidateCache = new();
 
@@ -53,7 +55,19 @@ public sealed class GameDataRepository
         // AllShopAppliances' doc comment): it must exactly match shop/appliances.json's own array
         // order, which ApplianceExtractor writes in GameData.asset's GameDataObjects order.
         _shopAppliancesInGameDataOrder = shopAppliances;
+
+        // Optional so an older data/settings without shop/dishes.json still loads (the menu-dependent shop filters then no-op).
+        var dishesPath = Path.Combine(shopDir, "dishes.json");
+        _shopMenu = File.Exists(dishesPath)
+            ? JsonSerializer.Deserialize<ShopMenuData>(File.ReadAllText(dishesPath), JsonOptions) ?? new ShopMenuData()
+            : new ShopMenuData();
+        _dishShopDataById = _shopMenu.Dishes.GroupBy(d => d.Id).ToDictionary(g => g.Key, g => g.First());
     }
+
+    /// <summary>Menu/process/ingredient/provider data used by the shop's course, process-or-ingredient and theme filters.</summary>
+    public ShopMenuData ShopMenu => _shopMenu;
+
+    public bool TryGetDishShopData(int dishId, out DishShopData dish) => _dishShopDataById.TryGetValue(dishId, out dish!);
 
     /// <summary>
     /// Resolves an appliance's real display name (from data/settings/appliances.json, produced by

@@ -379,7 +379,7 @@ public static class SeedSearcher
         }
 
         if (requiredShopApplianceIds is { Count: > 0 } &&
-            !ShopApplianceReachabilityChecker.AllReachableByDay(repo, seed, settingSlug!, requiredShopApplianceIds, AchievementApplianceMaxDay))
+            !ShopApplianceReachabilityChecker.AllReachableByDay(repo, seed, settingSlug!, requiredShopApplianceIds, AchievementApplianceMaxDay, ownedDishIds: setup.InitiallyOwnedIds))
         {
             return (false, false);
         }
@@ -404,7 +404,7 @@ public static class SeedSearcher
         // Computed for every survivor of the cheaper filters above, not just otFriendly-gated
         // searches - cheap enough (≤3 ShopDaySimulator.SimulateDay calls) to always tag, and lets
         // callers show an OT-Friendly indicator on every match regardless of what was searched for.
-        var isOtFriendly = !string.IsNullOrEmpty(settingSlug) && OtFriendlyChecker.Matches(repo, seed, settingSlug!);
+        var isOtFriendly = !string.IsNullOrEmpty(settingSlug) && OtFriendlyChecker.Matches(repo, seed, settingSlug!, ownedDishIds: setup.InitiallyOwnedIds);
         if (otFriendly && !isOtFriendly)
         {
             return (false, false);
