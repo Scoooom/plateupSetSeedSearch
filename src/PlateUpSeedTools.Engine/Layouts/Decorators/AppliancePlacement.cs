@@ -22,7 +22,7 @@ public sealed class LayoutProfileInfo
 
 /// <summary>
 /// The RNG-relevant slice of a RestaurantSetting.Decorators list, currently only Bakery's
-/// (CountrysideDecorator then BakeryDecorator). Other decorators are either not needed by an extracted
+/// (Bakery: CountrysideDecorator then BakeryDecorator; North Pole: CountrysideDecorator then ConveyorDecorator). Other decorators are either not needed by an extracted
 /// setting or are cosmetic-only and unported (see LayoutDecorator).
 /// </summary>
 public sealed class SettingDecoratorInfo
@@ -32,4 +32,18 @@ public sealed class SettingDecoratorInfo
     public bool CountrysideOnlyLowerHalf { get; init; }
 
     public IReadOnlyList<int> BakeryIngredientIds { get; init; } = [];
+
+    /// <summary>North Pole's ConveyorDecorator.DecorationsConfiguration (null = not used).</summary>
+    public ConveyorDecoratorInfo? Conveyor { get; init; }
+}
+
+public sealed class ConveyorDecoratorInfo
+{
+    public int GrabberId { get; init; }
+
+    public int BeltId { get; init; }
+
+    public int ShedInputPlaceholderId { get; init; }
+
+    public int ShedOutputPlaceholderId { get; init; }
 }

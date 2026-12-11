@@ -38,13 +38,21 @@ public static class LayoutDecorator
             }
         }
 
-        // RestaurantSetting.Decorators, in order. Only Bakery's pair is modeled (see SettingDecoratorInfo).
+        // RestaurantSetting.Decorators, in order. Modeled: Bakery's and North Pole's lists (see SettingDecoratorInfo).
         if (profile.Decorators is { } settingDecorators)
         {
             try
             {
                 CountrysideDecorator.Decorate(blueprint, settingDecorators, rng, decorations);
-                BakeryDecorator.Decorate(blueprint, profile, settingDecorators, rng, decorations);
+                if (settingDecorators.BakeryIngredientIds.Count > 0)
+                {
+                    BakeryDecorator.Decorate(blueprint, profile, settingDecorators, rng, decorations);
+                }
+
+                if (settingDecorators.Conveyor is { } conveyor)
+                {
+                    ConveyorDecorator.Decorate(blueprint, conveyor, rng, decorations);
+                }
             }
             catch (Exception e) when (e is not LayoutFailureException)
             {
@@ -53,6 +61,8 @@ public static class LayoutDecorator
             }
         }
 
+        // CountrysideDecorator's Ground prop only marks tile (0,0) as used for the decorator after it; it is not a real placement.
+        decorations.RemoveAll(d => d.ApplianceId == CountrysideDecorator.GroundMarkerId);
         return decorations;
     }
 }

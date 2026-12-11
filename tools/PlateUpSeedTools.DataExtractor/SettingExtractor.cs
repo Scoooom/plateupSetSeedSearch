@@ -86,9 +86,9 @@ public static class SettingExtractor
             var outDir = Path.Combine(outputRoot, slug);
             Directory.CreateDirectory(outDir);
             var profileId = ExtractProfileAndGraph(resolver, forceLayoutGuid, outDir);
-            if (slug == "bakery")
+            if (slug is "bakery" or "santa-workshop")
             {
-                WriteBakeryDecorators(resolver, setting, Path.Combine(outDir, "profile.json"));
+                WriteSettingDecorators(resolver, setting, slug, Path.Combine(outDir, "profile.json"));
             }
 
             var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
@@ -122,30 +122,46 @@ public static class SettingExtractor
     }
 
     /// <summary>
-    /// Bakery's RestaurantSetting.Decorators is an Odin blob (hand-decoded, session 24), in order:
-    /// (1) CountrysideDecorator.DecorationsConfiguration - 2 Scatters with Probability 0.5 and 0.2
-    /// (floats 0x3f000000 / 0x3e4ccccd), OnlyDecorateLowerHalf = true, plus Ground/Cobblestone props (no RNG, outdoors);
-    /// (2) BakeryDecorator.DecorationsConfiguration - Ingredients = the 6 appliances at
-    /// ReferencedUnityObjects[16..21]. Only the RNG-relevant parts matter to layout generation: the
-    /// decorators draw from the same RNG stream and can throw (=> retry), which changes later attempts.
-    /// Merged into profile.json as "decorators".
+    /// RestaurantSetting.Decorators is an Odin blob (hand-decoded, session 24). Both settings below start with the same
+    /// CountrysideDecorator.DecorationsConfiguration - 2 Scatters, Probability 0.5 and 0.2 (floats 0x3f000000 / 0x3e4ccccd) - and differ in
+    /// OnlyDecorateLowerHalf (bakery: true = byte 01, santa-workshop: false = byte 00) and in what follows:
+    ///   bakery:         BakeryDecorator.DecorationsConfiguration - Ingredients = the appliances at ReferencedUnityObjects[16..21];
+    ///   santa-workshop: ConveyorDecorator.DecorationsConfiguration - Grabber, Belt, ShedInputPlaceholder, ShedOutputPlaceholder = [17..20] (the index FOLLOWS each field name in this blob).
+    /// Only the RNG-relevant / layout-relevant parts are kept: decorators draw from the same RNG stream and can throw (=> the attempt is retried),
+    /// and the conveyor changes features and places appliances. Merged into profile.json as "decorators".
     /// </summary>
-    private static void WriteBakeryDecorators(GuidResolver resolver, AssetYamlReader setting, string profilePath)
+    private static void WriteSettingDecorators(GuidResolver resolver, AssetYamlReader setting, string slug, string profilePath)
     {
         var refs = setting.ReferencedUnityObjectGuids();
-        var ingredientIds = new List<int>();
-        for (var i = 16; i <= 21; i++)
+        var decorators = new System.Text.Json.Nodes.JsonObject
         {
-            ingredientIds.Add(ResolveAppliance(resolver, refs[i]).Id);
+            ["countrysideScatterProbabilities"] = new System.Text.Json.Nodes.JsonArray(0.5, 0.2),
+            ["countrysideOnlyLowerHalf"] = slug == "bakery",
+        };
+
+        if (slug == "bakery")
+        {
+            var ingredientIds = new List<int>();
+            for (var i = 16; i <= 21; i++)
+            {
+                ingredientIds.Add(ResolveAppliance(resolver, refs[i]).Id);
+            }
+
+            decorators["bakeryIngredientIds"] = new System.Text.Json.Nodes.JsonArray(ingredientIds.Select(x => (System.Text.Json.Nodes.JsonNode)x).ToArray());
+        }
+        else
+        {
+            decorators["conveyor"] = new System.Text.Json.Nodes.JsonObject
+            {
+                ["grabberId"] = ResolveAppliance(resolver, refs[17]).Id,
+                ["beltId"] = ResolveAppliance(resolver, refs[18]).Id,
+                ["shedInputPlaceholderId"] = ResolveAppliance(resolver, refs[19]).Id,
+                ["shedOutputPlaceholderId"] = ResolveAppliance(resolver, refs[20]).Id,
+            };
         }
 
         var profile = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(profilePath))!.AsObject();
-        profile["decorators"] = new System.Text.Json.Nodes.JsonObject
-        {
-            ["countrysideScatterProbabilities"] = new System.Text.Json.Nodes.JsonArray(0.5, 0.2),
-            ["countrysideOnlyLowerHalf"] = true,
-            ["bakeryIngredientIds"] = new System.Text.Json.Nodes.JsonArray(ingredientIds.Select(x => (System.Text.Json.Nodes.JsonNode)x).ToArray()),
-        };
+        profile["decorators"] = decorators;
         File.WriteAllText(profilePath, profile.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
     }
 

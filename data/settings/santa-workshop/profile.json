@@ -17,5 +17,18 @@
     -1248669347,
     -1248669347,
     -1248669347
-  ]
+  ],
+  "decorators": {
+    "countrysideScatterProbabilities": [
+      0.5,
+      0.2
+    ],
+    "countrysideOnlyLowerHalf": false,
+    "conveyor": {
+      "grabberId": -697441390,
+      "beltId": -667884240,
+      "shedInputPlaceholderId": 369884364,
+      "shedOutputPlaceholderId": -699013948
+    }
+  }
 }
