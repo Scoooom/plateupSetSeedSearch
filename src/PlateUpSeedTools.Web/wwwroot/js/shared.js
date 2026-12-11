@@ -137,7 +137,7 @@ function createCardInput(className, idPrefix = "card") {
     }
     const query = input.value.trim().toLowerCase();
     const options = [...datalist.options].map((option) => option.value);
-    const matches = (query ? options.filter((name) => name.toLowerCase().includes(query)) : options).slice(0, 25);
+    const matches = (query ? options.filter((name) => name.toLowerCase().includes(query)) : options);
     suggestionsBox.innerHTML = "";
     if (matches.length === 0) {
       suggestionsBox.hidden = true;
