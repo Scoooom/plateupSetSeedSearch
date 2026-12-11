@@ -10,12 +10,35 @@ public class OtFriendlyCheckerTests
 {
     private static GameDataRepository LoadRepo() => new(Path.Combine(AppContext.BaseDirectory, "data", "settings"));
 
+    // PlateUp 1.6 ground truth (real runs, 2026-12-10, "Seeds affect everything" on; also reproduced by GTL's ShopSim).
+    // CreateShopOptions adds appliances restricted to the CURRENT season, chosen from the player's system date, so the
+    // pool - and therefore which seeds are "OT friendly" - depends on the date. On the Christmas date of these runs
+    // (season 2) "test" offers Research Desk on days 1, 2 and 4 (day-2 buy, day-3 toss), while "vqrj" does NOT.
+    private const int Christmas = 2;
+
     [Fact]
-    public void SeedVqrj_UnderNormalSetting_IsOtFriendly()
+    public void SeedTest_InChristmasSeason_IsOtFriendly()
     {
-        // The ground-truth-confirmed positive case - see ShopDaySimulatorGroundTruthTests.
         var repo = LoadRepo();
-        Assert.True(OtFriendlyChecker.Matches(repo, new Seed("vqrj"), "normal"));
+        Assert.True(OtFriendlyChecker.Matches(repo, new Seed("test"), "normal", Christmas));
+    }
+
+    [Fact]
+    public void SeedVqrj_InChristmasSeason_IsNotOtFriendly()
+    {
+        // Real 1.6 run: vqrj offered Research Desk on day 1 but not day 2 (it did in the pre-1.6 capture).
+        var repo = LoadRepo();
+        Assert.False(OtFriendlyChecker.Matches(repo, new Seed("vqrj"), "normal", Christmas));
+    }
+
+    [Fact]
+    public void OtFriendlyResultDependsOnSeason()
+    {
+        // The Normal-season pool (190 options) differs from the Christmas pool (196), changing the shuffle.
+        var repo = LoadRepo();
+        Assert.NotEqual(
+            OtFriendlyChecker.Matches(repo, new Seed("test"), "normal", 0),
+            OtFriendlyChecker.Matches(repo, new Seed("test"), "normal", Christmas));
     }
 
     [Fact]

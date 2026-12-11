@@ -18,8 +18,10 @@ public class ShopApplianceReachabilityCheckerTests
     private static readonly GameDataRepository Repo = new(Path.Combine(AppContext.BaseDirectory, "data", "settings"));
 
     [Theory]
-    [InlineData("ofdz", "safety-last", true)]
-    [InlineData("6i74", "charcoal-factory", true)]
+    // Re-pinned on the PlateUp 1.6 shop data (482 appliances): the pre-1.6 positives ("ofdz", "6i74") no longer reach
+    // their appliances. Normal-season pool; these are regression pins on this engine, not captures.
+    [InlineData("bbbh", "safety-last", true)]
+    [InlineData("bbhb", "charcoal-factory", true)]
     [InlineData("vqrj", "safety-last", false)]
     [InlineData("vqrj", "charcoal-factory", false)]
     public void MatchesExpectedReachability(string seedString, string presetSlug, bool expected)
@@ -37,7 +39,7 @@ public class ShopApplianceReachabilityCheckerTests
     {
         // Day range floor is 1 (day 0's shop isn't ground-truth-verified) - a maxDay below that
         // should never find anything regardless of seed.
-        var seed = new Seed("ofdz");
+        var seed = new Seed("bbbh");
         var preset = AchievementPreset.TryResolve("safety-last")!;
 
         Assert.False(ShopApplianceReachabilityChecker.AllReachableByDay(Repo, seed, "normal", preset.ApplianceIds, 0));

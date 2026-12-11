@@ -14,11 +14,11 @@ public static class OtFriendlyChecker
 {
     public const int ResearchDeskId = 1139247360;
 
-    public static bool Matches(GameDataRepository repo, Seed seed, string settingSlug)
+    public static bool Matches(GameDataRepository repo, Seed seed, string settingSlug, int currentSeason = 0)
     {
         var profile = repo.ResolveLayoutProfile(settingSlug, seed);
         var kitchen = new KitchenApplianceState(profile.RequiredApplianceIds);
-        var sim = new ShopDaySimulator(repo, seed, kitchen);
+        var sim = new ShopDaySimulator(repo, seed, kitchen, currentSeason: currentSeason);
 
         if (!OffersResearchDesk(sim, 1))
         {

@@ -40,6 +40,7 @@ public static class ApplianceExtractor
         var nonEmptyCounts = new Dictionary<string, int>
         {
             ["RequiresForShop"] = 0,
+            ["BlockedByAppliance"] = 0,
             ["RequiresProcessForShop"] = 0,
             ["RequiresIngredientForShop"] = 0,
             ["RequiresPhaseForShop"] = 0,
@@ -89,6 +90,7 @@ public static class ApplianceExtractor
     private static object ExtractAppliance(GuidResolver resolver, AssetYamlReader reader, Dictionary<string, int> nonEmptyCounts)
     {
         var requiresForShopIds = reader.ReferenceList("RequiresForShop").Select(g => ResolveReferencedId(resolver, g)).Where(x => x is not null).Select(x => x!.Value).ToList();
+        var blockedByApplianceIds = reader.ReferenceList("BlockedByAppliance").Select(g => ResolveReferencedId(resolver, g)).Where(x => x is not null).Select(x => x!.Value).ToList();
         var requiresProcessForShopIds = reader.ReferenceList("RequiresProcessForShop").Select(g => ResolveReferencedId(resolver, g)).Where(x => x is not null).Select(x => x!.Value).ToList();
         var requiresIngredientForShopIds = reader.ReferenceList("RequiresIngredientForShop").Select(g => ResolveReferencedId(resolver, g)).Where(x => x is not null).Select(x => x!.Value).ToList();
         var requiresPhaseForShopIds = reader.IntList("RequiresPhaseForShop");
@@ -96,6 +98,7 @@ public static class ApplianceExtractor
         var shopRequirementFilter = reader.Int("ShopRequirementFilter");
 
         if (requiresForShopIds.Count > 0) nonEmptyCounts["RequiresForShop"]++;
+        if (blockedByApplianceIds.Count > 0) nonEmptyCounts["BlockedByAppliance"]++;
         if (requiresProcessForShopIds.Count > 0) nonEmptyCounts["RequiresProcessForShop"]++;
         if (requiresIngredientForShopIds.Count > 0) nonEmptyCounts["RequiresIngredientForShop"]++;
         if (requiresPhaseForShopIds.Count > 0) nonEmptyCounts["RequiresPhaseForShop"]++;
@@ -114,6 +117,7 @@ public static class ApplianceExtractor
             shoppingTags = reader.Int("ShoppingTags"),
             shopRequirementFilter,
             requiresForShopIds,
+            blockedByApplianceIds,
             requiresProcessForShopIds,
             requiresIngredientForShopIds,
             requiresPhaseForShopIds,

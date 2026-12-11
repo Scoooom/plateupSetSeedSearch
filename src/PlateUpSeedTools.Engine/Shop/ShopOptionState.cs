@@ -21,6 +21,11 @@ public sealed class ShopOptionState
 
     public required IReadOnlyList<int> RequiresForShopIds { get; init; }
 
+    public IReadOnlyList<int> BlockedByApplianceIds { get; init; } = [];
+
+    /// <summary>Appliance.ShopRequirementFilter (0 = none, 1 = RefreshableProvider).</summary>
+    public int ShopRequirementFilter { get; init; }
+
     public bool IsRemoved { get; set; }
 
     public ShopStapleType Staple { get; set; } = ShopStapleType.NonStaple;

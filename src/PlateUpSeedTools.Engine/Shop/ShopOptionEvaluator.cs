@@ -33,7 +33,8 @@ public static class ShopOptionEvaluator
         GameDataRepository repo,
         KitchenApplianceState kitchen,
         IReadOnlySet<int>? bonusStapleApplianceIds = null,
-        int currentSeason = 0 /* Season.Normal - real game drives this from wall-clock time, not the seed; v1 always builds the Normal-season pool */)
+        int currentSeason = 0 /* Season.Normal - real game drives this from wall-clock time, not the seed; v1 always builds the Normal-season pool */,
+        bool hasRefreshableProvider = false)
     {
         var bonusStaples = bonusStapleApplianceIds ?? new HashSet<int>();
 
@@ -49,6 +50,8 @@ public static class ShopOptionEvaluator
                 SellOnlyAsDuplicate = a.SellOnlyAsDuplicate,
                 SellOnlyAsUnique = a.SellOnlyAsUnique,
                 RequiresForShopIds = a.RequiresForShopIds,
+                BlockedByApplianceIds = a.BlockedByApplianceIds,
+                ShopRequirementFilter = a.ShopRequirementFilter,
             })
             .ToList();
 
@@ -67,8 +70,16 @@ public static class ShopOptionEvaluator
             FilterByRequiredAppliances(option, kitchen);
         }
 
-        // Steps 5, 6, 7 (FilterByRequiredCourse/FilterByRequiredProcessOrIngredient/
-        // FilterByRequirements) stubbed - see class doc.
+        // FilterByRequirements (Kitchen.ShopBuilder.Filters): an appliance with ShopRequirementFilter == RefreshableProvider
+        // is removed unless the kitchen owns an item provider that allows refreshes. The default (false) matches a fresh
+        // start kitchen (verified against the real game: "Supplies" is filtered there); later purchases of such a provider
+        // are not modeled yet.
+        foreach (var option in options)
+        {
+            FilterByRequirements(option, hasRefreshableProvider);
+        }
+
+        // FilterByRequiredCourse / FilterByRequiredProcessOrIngredient still stubbed - see class doc.
 
         foreach (var option in options)
         {
@@ -107,6 +118,16 @@ public static class ShopOptionEvaluator
     }
 
     /// <summary>Step 4, port of FilterByRequiredAppliances.OriginalLambdaBody/HasRequirements - byte-verified.</summary>
+    private static void FilterByRequirements(ShopOptionState option, bool hasRefreshableProvider)
+    {
+        const int refreshableProvider = 1; // ShopRequirementFilter.RefreshableProvider
+        if (!option.IsRemoved && option.Staple != ShopStapleType.BonusStaple
+            && option.ShopRequirementFilter == refreshableProvider && !hasRefreshableProvider)
+        {
+            option.IsRemoved = true;
+        }
+    }
+
     private static void FilterByRequiredAppliances(ShopOptionState option, KitchenApplianceState kitchen)
     {
         if (option.IsRemoved || option.Staple is ShopStapleType.BonusStaple or ShopStapleType.WhenMissing)
@@ -128,6 +149,11 @@ public static class ShopOptionEvaluator
         }
 
         if (option.SellOnlyAsUnique && kitchen.IsPlaced(option.ApplianceId))
+        {
+            return false;
+        }
+
+        if (option.BlockedByApplianceIds.Any(kitchen.IsPlaced))
         {
             return false;
         }

@@ -35,6 +35,13 @@ public sealed class ShopApplianceData
 
     public required List<int> RequiresForShopIds { get; init; }
 
+    /// <summary>
+    /// Appliance.BlockedByAppliance: if ANY of these is currently owned this appliance is removed from the shop
+    /// (FilterByRequiredAppliances.HasRequirements). Added after a 1.6 capture showed appliances (Serving Boards,
+    /// Wellies, Mixing Bowls) being filtered with no other requirement field set.
+    /// </summary>
+    public List<int> BlockedByApplianceIds { get; init; } = [];
+
     public required List<int> RequiresProcessForShopIds { get; init; }
 
     public required List<int> RequiresIngredientForShopIds { get; init; }
