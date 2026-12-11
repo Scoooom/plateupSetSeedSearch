@@ -21,7 +21,11 @@ internal static class ModDefinedData
     private static readonly int[] RushCardIds = [-37551439, -53330922, 2079763934]; // Dinner/Lunch/Morning Rush: the cards Turbo Mode blocks
     private const int FranchiseId = 1355831133, ThemeId = 786043106, NormalId = 1659224512;
 
-    private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
+    private static readonly JsonSerializerOptions Options = new()
+    {
+        WriteIndented = true,
+        TypeInfoResolver = new System.Text.Json.Serialization.Metadata.DefaultJsonTypeInfoResolver(),
+    };
 
     public static void Apply(string outputRoot)
     {

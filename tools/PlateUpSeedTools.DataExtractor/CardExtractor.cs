@@ -658,15 +658,17 @@ public static class CardExtractor
         // the January schedule was showing as "Lake" in a real playthrough, prompting a re-check of
         // every entry here, not just the one reported). "turbo"/"halloween"/"autumn" genuinely do
         // match their real in-game names (also verified), so those stay as-is.
+        // startingUnlockId = the setting's RestaurantSetting.StartingUnlock (the bonus card it grants at run
+        // start). Hardcoded from the previously committed values (not derived from the setting assets).
         var schedules = new object[]
         {
-            new { slug = "normal", displayName = "Normal", packId = defaultCompositeId },
-            new { slug = "turbo", displayName = "Turbo (card every day)", packId = marchPackId },
-            new { slug = "coffeeshop", displayName = "Coffee Shop", packId = junePackId },
-            new { slug = "halloween", displayName = "Halloween", packId = halloweenPackId },
-            new { slug = "autumn", displayName = "Autumn", packId = autumnPackId },
-            new { slug = "january", displayName = "Lake", packId = januaryPackId },
-            new { slug = "february", displayName = "Romantic", packId = februaryPackId },
+            new { slug = "normal", displayName = "Normal", packId = defaultCompositeId, startingUnlockId = (int?)null },
+            new { slug = "turbo", displayName = "Turbo (card every day)", packId = marchPackId, startingUnlockId = (int?)1958825350 },
+            new { slug = "coffeeshop", displayName = "Coffee Shop", packId = junePackId, startingUnlockId = (int?)746549422 },
+            new { slug = "halloween", displayName = "Halloween", packId = halloweenPackId, startingUnlockId = (int?)null },
+            new { slug = "autumn", displayName = "Autumn", packId = autumnPackId, startingUnlockId = (int?)319209671 },
+            new { slug = "january", displayName = "Lake", packId = januaryPackId, startingUnlockId = (int?)null },
+            new { slug = "february", displayName = "Romantic", packId = februaryPackId, startingUnlockId = (int?)1491215862 },
         };
         File.WriteAllText(Path.Combine(outputRoot, "cards", "card-schedules.json"), JsonSerializer.Serialize(schedules, jsonOptions));
         Console.WriteLine($"  Wrote {schedules.Length} card schedule(s) to cards/card-schedules.json");

@@ -21,7 +21,7 @@
   },
   {
     "id": 1551533879,
-    "name": "Turkey",
+    "name": "Roasts",
     "kind": "Dish",
     "unlockGroup": 1,
     "cardType": 0,
@@ -2395,7 +2395,7 @@
   },
   {
     "id": 1398180456,
-    "name": "Turkey - Cranberry Sauce",
+    "name": "Roast - Cranberry Sauce",
     "kind": "Dish",
     "unlockGroup": 1,
     "cardType": 0,
@@ -3165,7 +3165,7 @@
   },
   {
     "id": -1243742384,
-    "name": "Turkey - Stuffing",
+    "name": "Roast - Stuffing",
     "kind": "Dish",
     "unlockGroup": 1,
     "cardType": 0,
@@ -3422,7 +3422,7 @@
   },
   {
     "id": -1460640973,
-    "name": "Turkey - Gravy",
+    "name": "Roast - Gravy",
     "kind": "Dish",
     "unlockGroup": 1,
     "cardType": 0,
