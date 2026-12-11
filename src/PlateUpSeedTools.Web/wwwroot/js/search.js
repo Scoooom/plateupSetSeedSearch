@@ -19,6 +19,10 @@ const notifyField = document.getElementById("notify-field");
 const notifyOnCompletionInput = document.getElementById("notify-on-completion");
 const notifyPermissionWarning = document.getElementById("notify-permission-warning");
 const otFriendlyInput = document.getElementById("ot-friendly");
+const seasonSelect = document.getElementById("season-select");
+const seasonAutoOption = document.getElementById("season-auto-option");
+const seasonNote = document.getElementById("season-note");
+const seasonWarning = document.getElementById("season-warning");
 const mapSizeFieldGroup = document.getElementById("map-size-field-group");
 const mapSizeCheckboxes = [...document.querySelectorAll(".map-size-checkbox")];
 const achievementPresetSelect = document.getElementById("achievement-preset-select");
@@ -635,6 +639,44 @@ for (const checkbox of mapSizeCheckboxes) {
   });
 }
 
+// ---- Shop season ----------------------------------------------------------------------------------
+// The season the OT Friendly / achievement shop checks assume. "auto" = the season of THIS browser's date (the game uses the player's
+// date); anything else is an explicit choice - also what a shared/saved link restores, which is NOT written back to the saved preference.
+function selectedSeasonName() {
+  return seasonSelect.value === "auto" ? PUSeason.realName() : seasonSelect.value;
+}
+
+function refreshSeasonUi() {
+  const real = PUSeason.realName();
+  const chosen = selectedSeasonName();
+  seasonAutoOption.textContent = `Auto (your date: ${PUSeason.displayName(real)})`;
+  seasonNote.textContent = `Shop filters use the ${PUSeason.displayName(chosen)} pool.`;
+
+  // Only warn when the season can actually change the results (a shop filter is in play) and it is not the player's current season.
+  const shopFilterInUse = otFriendlyInput.checked || Boolean(achievementPresetSelect.value);
+  if (shopFilterInUse && chosen !== real) {
+    seasonWarning.textContent =
+      `Heads up: this is for the ${PUSeason.displayName(chosen)} shop, but it is currently the ${PUSeason.displayName(real)} one. ` +
+      `OT Friendly / Achievement matches may be incorrect.`;
+    seasonWarning.hidden = false;
+  } else {
+    seasonWarning.hidden = true;
+  }
+}
+
+seasonSelect.addEventListener("change", () => {
+  PUSeason.setPreference(seasonSelect.value);
+  refreshSeasonUi();
+});
+otFriendlyInput.addEventListener("change", refreshSeasonUi);
+seasonSelect.value = PUSeason.getPreference();
+refreshSeasonUi();
+// The server's date table (and so the real season) may arrive after first paint - refresh once it has.
+PUSeason.ready.then(() => {
+  seasonSelect.value = seasonSelect.dataset.fromLink ? seasonSelect.value : PUSeason.getPreference();
+  refreshSeasonUi();
+});
+
 achievementPresetSelect.addEventListener("change", () => {
   if (achievementPresetSelect.value) {
     relaxEmptyDayTargetRows();
@@ -1136,9 +1178,14 @@ async function prefillFormFromPayload(request) {
     notifyOnCompletionInput.checked = Boolean(request.notifyOnCompletion);
   }
   otFriendlyInput.checked = Boolean(request.otFriendly);
+  // A link/saved search restores the season it was computed for (null = "normal", what every result made before seasons existed used).
+  // Deliberately not persisted as the player's own preference.
+  seasonSelect.value = request.season ?? "normal";
+  seasonSelect.dataset.fromLink = "1";
   allowRerollInput.checked = Boolean(request.allowRerollPerDay);
   achievementPresetSelect.value = request.achievementPreset ?? "";
   achievementPresetSelect.dispatchEvent(new Event("change"));
+  refreshSeasonUi();
   updateMapSizeLock();
   if (!mapSizeFieldGroup.classList.contains("disabled")) {
     const requestedSizes = new Set(request.mapSizes ?? []);
@@ -1593,6 +1640,7 @@ function buildSearchPayload() {
     excludedSeeds: parseExcludedSeeds(),
     cardPack: cardPackSelect.value || null,
     otFriendly: otFriendlyInput.checked,
+    season: selectedSeasonName(),
     allowRerollPerDay: allowRerollInput.checked,
     mapSizes: mapSizeCheckboxes.filter((cb) => cb.checked).map((cb) => cb.value),
     achievementPreset: achievementPresetSelect.value || null,

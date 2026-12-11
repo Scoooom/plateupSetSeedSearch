@@ -54,7 +54,12 @@ public sealed record SearchStartRequest(
     // live/cached link from the moment it starts, and a Web Push notification on completion. Only
     // takes effect if the client actually attached a push subscription AND the server has
     // WebPush:* configured - see SearchJobManager.StartSearch.
-    bool? NotifyOnCompletion = null);
+    bool? NotifyOnCompletion = null,
+    // Which shop season ("normal" / "halloween" / "christmas") the OT Friendly and achievement shop checks assume. The game picks it from
+    // the PLAYER's system date (CreateShopOptions adds the current season's appliances to the shop pool), and it changes which seeds
+    // match - see Engine.Shop.ShopSeasons. Null/blank = "normal", exactly what every search and shared link made before this
+    // field existed used. Stored inside shared/saved results with the rest of the request, so a link knows which season it was for.
+    string? Season = null);
 
 /// <summary>
 /// ShareHash is non-null only for a notify-enabled job - see SearchJobManager.StartSearch. Lets the
@@ -146,6 +151,12 @@ public sealed record CardScheduleDto(string Slug, string DisplayName);
 
 /// <summary>One selectable achievement preset for the search form's achievement filter - see Engine.Shop.AchievementPreset.</summary>
 public sealed record AchievementPresetDto(string Slug, string DisplayName, string Explanation);
+
+/// <summary>One date window (month/day, inclusive; may wrap into January as a second window) in which a shop season is active.</summary>
+public sealed record SeasonWindowDto(int StartMonth, int StartDay, int EndMonth, int EndDay);
+
+/// <summary>A shop season and the date windows that select it (the game's own table - see Engine.Shop.ShopSeasons). Normal has no windows.</summary>
+public sealed record SeasonDto(string Name, string DisplayName, IReadOnlyList<SeasonWindowDto> Windows);
 
 /// <summary>
 /// Candidate list for one franchise-carryover row - every Unlock in the game (any group, not just

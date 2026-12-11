@@ -33,6 +33,7 @@ public static class SearchEndpoints
         app.MapGet("/api/search/heat-levels", GetHeatLevels);
         app.MapGet("/api/search/card-packs", GetCardPacks);
         app.MapGet("/api/search/achievement-presets", GetAchievementPresets);
+        app.MapGet("/api/search/seasons", GetSeasons);
         app.MapPost("/api/search/possible-cards", GetPossibleCards);
         app.MapPost("/api/search/franchise-candidates", GetFranchiseCandidates);
         app.MapPost("/api/search", StartSearch);
@@ -164,6 +165,14 @@ public static class SearchEndpoints
     // Static, not data-driven - see Engine.Shop.AchievementPreset's doc comment for why only these two exist.
     private static IResult GetAchievementPresets() =>
         Results.Ok(AchievementPreset.All.Select(e => new AchievementPresetDto(e.Slug, e.DisplayName, e.Explanation)).ToList());
+
+    // The game's season date table, so the browser decides "what season is it for me" from ITS date with a single source of truth
+    // (the real game uses the player's system date, not the server's).
+    private static IResult GetSeasons() =>
+        Results.Ok(ShopSeasons.All.Select(a => new SeasonDto(
+            a.Name,
+            char.ToUpperInvariant(a.Name[0]) + a.Name[1..],
+            ShopSeasons.Windows.Where(w => w.Season == a.Value).Select(w => new SeasonWindowDto(w.StartMonth, w.StartDay, w.EndMonth, w.EndDay)).ToList())).ToList());
 
     private static IResult GetPossibleCards(PossibleCardsRequest request, GameDataRepository repo)
     {
@@ -449,13 +458,18 @@ public static class SearchEndpoints
         var excludedSeeds = request.ExcludedSeeds is { Count: > 0 }
             ? new HashSet<string>(request.ExcludedSeeds.Select(s => s.ToLowerInvariant()), StringComparer.Ordinal)
             : null;
+        if (!ShopSeasons.TryParse(request.Season, out var shopSeason))
+        {
+            return Results.BadRequest(new { error = $"Unknown season '{request.Season}' - use normal, halloween or christmas." });
+        }
+
         var searchRequest = new SeedSearchRequest(
             settingPackId, setup, dayTargets, request.Tier, alphabet, request.Length, totalToCheck, excludedSeeds, flexibleTargets,
             // Reroll temporarily disabled (known-buggy skipChoices mechanic) - re-enable by
             // restoring `request.AllowRerollPerDay == true` here and in GetSearchPath, and
             // un-hiding the checkbox in search.html.
             SettingSlug: request.Setting, OtFriendly: request.OtFriendly == true, AllowRerollPerDay: false, MapSizes: mapSizes,
-            RequiredShopApplianceIds: achievementPreset?.ApplianceIds);
+            RequiredShopApplianceIds: achievementPreset?.ApplianceIds, ShopSeason: shopSeason);
         long matchCap;
         if (request.StopAfterFirstMatch == true)
         {

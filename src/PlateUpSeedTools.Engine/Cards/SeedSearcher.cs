@@ -67,7 +67,11 @@ public sealed record SeedSearchRequest(
     // DayTargets/FlexibleHorizon - this is a separate, independently-day-ranged AND-condition, not
     // tied to the card-draw walk. Requires SettingSlug (same reason as OtFriendly/MapSizes). Null/
     // empty means "no achievement filter", reproducing pre-existing behavior exactly.
-    IReadOnlySet<int>? RequiredShopApplianceIds = null);
+    IReadOnlySet<int>? RequiredShopApplianceIds = null,
+    // Which shop season (Engine.Shop.ShopSeasons: 0 Normal, 1 Halloween, 2 Christmas) the OtFriendly / achievement shop checks assume. The real
+    // game picks it from the player's date, and it changes the shop's option pool, so it changes which seeds match. 0 = what every search
+    // before this field existed used.
+    int ShopSeason = 0);
 
 /// <summary>
 /// Result of a <see cref="SeedSearcher.Search"/> call. <see cref="MatchCapReached"/> distinguishes
@@ -253,7 +257,7 @@ public static class SeedSearcher
                         var (isMatch, otFriendly) = Matches(
                             repo, seed, request.SettingPackId, request.Setup, request.DayTargets,
                             flexibleTargets, maxDay, request.Tier, request.OtFriendly, request.SettingSlug,
-                            request.AllowRerollPerDay, request.MapSizes, request.RequiredShopApplianceIds);
+                            request.AllowRerollPerDay, request.MapSizes, request.RequiredShopApplianceIds, request.ShopSeason);
                         if (isMatch)
                         {
                             // Resolve a displayable seed string only now, not per-candidate. A null
@@ -293,7 +297,7 @@ public static class SeedSearcher
                         var (isMatch, otFriendly) = Matches(
                             repo, seed, request.SettingPackId, request.Setup, request.DayTargets,
                             flexibleTargets, maxDay, request.Tier, request.OtFriendly, request.SettingSlug,
-                            request.AllowRerollPerDay, request.MapSizes, request.RequiredShopApplianceIds);
+                            request.AllowRerollPerDay, request.MapSizes, request.RequiredShopApplianceIds, request.ShopSeason);
                         if (isMatch)
                         {
                             if (groups.TryAdd(seed.IntValue, new SeedGroup { Representative = seedString }))
@@ -368,7 +372,7 @@ public static class SeedSearcher
         GameDataRepository repo, Seed seed, int settingPackId, ResolvedRunSetup setup,
         IReadOnlyDictionary<int, TargetMatcher> dayTargets, IReadOnlyList<TargetMatcher> flexibleTargets, int maxDay, int tier,
         bool otFriendly, string? settingSlug, bool allowRerollPerDay, IReadOnlySet<Layouts.LayoutSeed.LayoutSize>? mapSizes,
-        IReadOnlySet<int>? requiredShopApplianceIds)
+        IReadOnlySet<int>? requiredShopApplianceIds, int shopSeason)
     {
         // Cheapest possible rejection - a single RNG call, no card-draw simulation at all - so this
         // runs before everything else in this method. A setting with its own ForceLayoutId never
@@ -379,7 +383,7 @@ public static class SeedSearcher
         }
 
         if (requiredShopApplianceIds is { Count: > 0 } &&
-            !ShopApplianceReachabilityChecker.AllReachableByDay(repo, seed, settingSlug!, requiredShopApplianceIds, AchievementApplianceMaxDay, ownedDishIds: setup.InitiallyOwnedIds))
+            !ShopApplianceReachabilityChecker.AllReachableByDay(repo, seed, settingSlug!, requiredShopApplianceIds, AchievementApplianceMaxDay, shopSeason, ownedDishIds: setup.InitiallyOwnedIds))
         {
             return (false, false);
         }
@@ -404,7 +408,7 @@ public static class SeedSearcher
         // Computed for every survivor of the cheaper filters above, not just otFriendly-gated
         // searches - cheap enough (≤3 ShopDaySimulator.SimulateDay calls) to always tag, and lets
         // callers show an OT-Friendly indicator on every match regardless of what was searched for.
-        var isOtFriendly = !string.IsNullOrEmpty(settingSlug) && OtFriendlyChecker.Matches(repo, seed, settingSlug!, ownedDishIds: setup.InitiallyOwnedIds);
+        var isOtFriendly = !string.IsNullOrEmpty(settingSlug) && OtFriendlyChecker.Matches(repo, seed, settingSlug!, shopSeason, ownedDishIds: setup.InitiallyOwnedIds);
         if (otFriendly && !isOtFriendly)
         {
             return (false, false);

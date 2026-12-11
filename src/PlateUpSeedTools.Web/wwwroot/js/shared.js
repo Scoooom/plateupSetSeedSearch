@@ -237,3 +237,121 @@ function setupSettingsIoDialog({
     if (event.target === dialog) close();
   });
 }
+
+// ---- Shop season (event windows) ------------------------------------------------------------------
+// The game's shop pool depends on the PLAYER's system date (Halloween Oct 12 - Nov 17, Christmas Dec 10 - Jan 5): it adds that event's
+// appliances, which changes which seeds are OT Friendly / reach an achievement appliance. So "what season is it" is decided from THIS
+// browser's date (not the server's) using the game's own window table (GET /api/search/seasons, with the same table baked in as a
+// fallback), and the player can override it. The choice ("auto" or a season name) is a per-viewer convenience in localStorage.
+const SEASON_STORAGE_KEY = "plateup:shopSeason";
+const SEASON_FALLBACK = [
+  { name: "normal", displayName: "Normal", windows: [] },
+  { name: "halloween", displayName: "Halloween", windows: [{ startMonth: 10, startDay: 12, endMonth: 11, endDay: 17 }] },
+  {
+    name: "christmas",
+    displayName: "Christmas",
+    windows: [
+      { startMonth: 12, startDay: 10, endMonth: 12, endDay: 31 },
+      { startMonth: 1, startDay: 1, endMonth: 1, endDay: 5 },
+    ],
+  },
+];
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+function ordinal(n) {
+  const teen = n % 100 >= 11 && n % 100 <= 13;
+  const suffix = teen ? "th" : { 1: "st", 2: "nd", 3: "rd" }[n % 10] ?? "th";
+  return `${n}${suffix}`;
+}
+
+const PUSeason = (() => {
+  let seasons = SEASON_FALLBACK;
+  const ready = fetch("/api/search/seasons")
+    .then((r) => (r.ok ? r.json() : null))
+    .then((json) => {
+      if (Array.isArray(json) && json.length > 0) {
+        seasons = json;
+      }
+    })
+    .catch(() => {});
+
+  const dayOfYear = (month, day, year) => Math.round((Date.UTC(year, month - 1, day) - Date.UTC(year, 0, 0)) / 86400000);
+
+  function nameForDate(date) {
+    const year = date.getFullYear();
+    const today = dayOfYear(date.getMonth() + 1, date.getDate(), year);
+    for (const season of seasons) {
+      for (const w of season.windows) {
+        if (dayOfYear(w.startMonth, w.startDay, year) <= today && today <= dayOfYear(w.endMonth, w.endDay, year)) {
+          return season.name;
+        }
+      }
+    }
+    return "normal";
+  }
+
+  const find = (name) => seasons.find((s) => s.name === name);
+  const displayName = (name) => find(name)?.displayName ?? name;
+  // "December 10th to January 5th": a window that ends on Dec 31 and one that starts on Jan 1 are one stretch across New Year, so merge them.
+  function windowsText(name) {
+    const windows = [...(find(name)?.windows ?? [])];
+    const ranges = [];
+    for (const w of windows) {
+      if (w.startMonth === 1 && w.startDay === 1 && windows.some((o) => o.endMonth === 12 && o.endDay === 31)) {
+        continue; // folded into the window that ends on Dec 31
+      }
+      const wrapsInto = w.endMonth === 12 && w.endDay === 31 ? windows.find((o) => o.startMonth === 1 && o.startDay === 1) : null;
+      const end = wrapsInto ?? w;
+      ranges.push(
+        `${MONTH_NAMES[w.startMonth - 1]} ${ordinal(w.startDay)} to ${MONTH_NAMES[end.endMonth - 1]} ${ordinal(end.endDay)}`);
+    }
+    return ranges.join(", ");
+  }
+
+  function getPreference() {
+    try {
+      const v = localStorage.getItem(SEASON_STORAGE_KEY);
+      if (v === "auto" || (v && find(v))) {
+        return v;
+      }
+    } catch {
+      // storage unavailable - fall through to auto.
+    }
+    return "auto";
+  }
+
+  function setPreference(value) {
+    try {
+      localStorage.setItem(SEASON_STORAGE_KEY, value);
+    } catch {
+      // storage unavailable - the choice just won't persist.
+    }
+  }
+
+  const realName = () => nameForDate(new Date());
+  const effectiveName = () => {
+    const pref = getPreference();
+    return pref === "auto" ? realName() : pref;
+  };
+
+  return { ready, nameForDate, realName, effectiveName, getPreference, setPreference, displayName, windowsText };
+})();
+
+// Minimal event banner under the header on every page, only while a real event window is active for this browser's date.
+PUSeason.ready.then(() => {
+  const real = PUSeason.realName();
+  const header = document.querySelector(".site-header");
+  if (real === "normal" || !header || document.getElementById("season-banner")) {
+    return;
+  }
+
+  const icon = real === "halloween" ? "\u{1F383}" : "\u{1F384}";
+  const banner = document.createElement("div");
+  banner.id = "season-banner";
+  banner.className = `season-banner season-banner-${real}`;
+  banner.setAttribute("role", "status");
+  banner.textContent =
+    `${icon} ${PUSeason.displayName(real)} event (${PUSeason.windowsText(real)}) - the shop has extra seasonal items, ` +
+    `so OT Friendly and achievement results are for this season.`;
+  header.after(banner);
+});

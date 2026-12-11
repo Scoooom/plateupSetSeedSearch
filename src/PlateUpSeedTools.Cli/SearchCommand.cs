@@ -226,10 +226,21 @@ public static class SearchCommand
             Console.WriteLine($"Searching {options.Alphabet.Length}^{options.Length} = {spaceSize:N0} seed(s) (checking {totalToCheck:N0})...");
         }
 
+        if (!ShopSeasons.TryParse(options.Season, out var shopSeason))
+        {
+            Console.WriteLine($"Unknown --season '{options.Season}' - use normal, halloween or christmas.");
+            return 1;
+        }
+
+        if ((options.OtFriendly || achievementPreset is not null) && options.Season is null)
+        {
+            Console.WriteLine($"Note: no --season given, assuming normal. The game's shop pool follows the PLAYER's date (today is {ShopSeasons.NameOf(ShopSeasons.FromDate(DateTime.Now))}); pass --season to match.");
+        }
+
         var request = new SeedSearchRequest(
             settingPackId, setup, dayTargets, options.Tier, options.Alphabet, options.Length, totalToCheck, options.ExcludedSeeds, flexibleTargets,
             SettingSlug: options.SettingSlug, OtFriendly: options.OtFriendly, AllowRerollPerDay: options.AllowRerollPerDay,
-            MapSizes: mapSizes.Count > 0 ? mapSizes : null, RequiredShopApplianceIds: achievementPreset?.ApplianceIds);
+            MapSizes: mapSizes.Count > 0 ? mapSizes : null, RequiredShopApplianceIds: achievementPreset?.ApplianceIds, ShopSeason: shopSeason);
 
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();
         var matchCount = 0;
@@ -346,6 +357,7 @@ public static class SearchCommand
         public bool MatchesOnly { get; init; }
         public string? CardPack { get; init; }
         public bool OtFriendly { get; init; }
+        public string? Season { get; init; }
         public bool AllowRerollPerDay { get; init; }
         public required List<string> MapSizeNames { get; init; }
         public string? AchievementPreset { get; init; }
@@ -377,6 +389,7 @@ public static class SearchCommand
         var matchesOnly = false;
         string? cardPack = null;
         var otFriendly = false;
+        string? season = null;
         var allowRerollPerDay = false;
         var mapSizeNames = new List<string>();
         string? achievementPreset = null;
@@ -467,6 +480,9 @@ public static class SearchCommand
                 case "--ot-friendly":
                     otFriendly = true;
                     break;
+                case "--season" when i + 1 < args.Length:
+                    season = args[++i];
+                    break;
                 case "--map-size" when i + 1 < args.Length:
                     mapSizeNames.Add(args[++i]);
                     break;
@@ -500,7 +516,7 @@ public static class SearchCommand
             Console.WriteLine("              [--tier <n>] [--franchise-card <name> ...]");
             Console.WriteLine("              [--day <n>=<card name> ...] [--any-day-card <card name> ...]");
             Console.WriteLine("              [--day-class <n>=<class name> ...] [--any-day-class <class name> ...] [--ot-friendly]");
-            Console.WriteLine("              [--map-size <name> ...] [--achievement <slug>]");
+            Console.WriteLine("              [--map-size <name> ...] [--achievement <slug>] [--season normal|halloween|christmas]");
             Console.WriteLine("              [--reroll-per-day (temporarily disabled)]");
             Console.WriteLine("              [--alphabet <chars>] [--length <n>] [--limit <n>] [--max-results <n>]");
             Console.WriteLine();
@@ -568,6 +584,7 @@ public static class SearchCommand
             MatchesOnly = matchesOnly,
             CardPack = cardPack,
             OtFriendly = otFriendly,
+            Season = season,
             AllowRerollPerDay = allowRerollPerDay,
             MapSizeNames = mapSizeNames,
             AchievementPreset = achievementPreset,

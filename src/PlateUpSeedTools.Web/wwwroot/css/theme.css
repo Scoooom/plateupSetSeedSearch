@@ -1475,3 +1475,31 @@ button[type="submit"]:hover {
   display: flex;
   gap: 0.5rem;
 }
+
+/* Shop-season event banner (shared.js) and the off-season warning on the search page. Minimal by design: one line, no motion. */
+.season-banner {
+  padding: 0.4rem 1.5rem;
+  background: var(--panel);
+  border-bottom: 1px solid var(--accent);
+  color: var(--text);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.season-warning {
+  max-width: 960px;
+  margin: 0.75rem auto;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--accent-strong);
+  font-size: 0.9rem;
+}
+
+/* The shop-season selector on the search page is built and wired up (search.js: seasonSelect / refreshSeasonUi, persisted per viewer by
+   shared.js PUSeason) but deliberately HIDDEN: the season normally follows the visitor's own date ("auto"). To expose it - e.g. once a
+   mod can set the game's season - delete this one rule. The event banner and the off-season warning are separate and stay visible. */
+#season-field-group {
+  display: none;
+}

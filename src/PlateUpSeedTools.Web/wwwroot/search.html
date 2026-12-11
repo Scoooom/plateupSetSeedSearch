@@ -41,6 +41,8 @@
       </p>
     </div>
 
+    <p id="season-warning" class="season-warning" role="alert" hidden></p>
+
     <section id="recent-searches" class="job-panel" hidden>
       <h2>Recent searches (this browser)</h2>
       <p class="field-note">
@@ -90,6 +92,29 @@
           <span>Notify me when done (keeps running if you close this tab - capped at 1 hour)</span>
         </label>
         <p id="notify-permission-warning" class="field-note" hidden></p>
+      </div>
+
+      <div class="field-group full-width" id="season-field-group">
+        <label class="field">
+          <span>Shop season</span>
+          <select id="season-select">
+            <option value="auto" id="season-auto-option">Auto (from your date)</option>
+            <option value="normal">Normal</option>
+            <option value="halloween">Halloween</option>
+            <option value="christmas">Christmas</option>
+          </select>
+        </label>
+        <p class="field-note" id="season-note"></p>
+        <details class="advanced-fields">
+          <summary>Why does this matter?</summary>
+          <div class="advanced-fields-body">
+            <p>
+              The game adds the current event's appliances to the shop (Halloween: October 12th to November 17th, Christmas: December 10th to January 5th), picked from the date
+              on <em>your</em> computer. That changes the shop's random draws, so which seeds are OT Friendly - or reach an achievement appliance -
+              depends on the season. It only affects those two filters; card searches and layouts don't depend on the date.
+            </p>
+          </div>
+        </details>
       </div>
 
       <div class="field-group full-width">

@@ -378,6 +378,33 @@ public class SeedSearcherTests
     }
 
     /// <summary>
+    /// The shop pool depends on the (player's) date, so which seeds are OT friendly depends on SeedSearchRequest.ShopSeason: the
+    /// real 1.6 run on seed "test" was OT friendly in Christmas but not in Normal (see OtFriendlyCheckerTests), and the search must
+    /// reflect that - same space, same filter, only the season differs.
+    /// </summary>
+    [Fact]
+    public void OtFriendlySearchResultsDependOnShopSeason()
+    {
+        var repo = new GameDataRepository(Path.Combine(AppContext.BaseDirectory, "data", "settings"));
+        var settingPackId = repo.ResolveUnlockPackId("normal");
+        var setup = RunSetup.Resolve(repo, PiesId, subOptionChoice: null, heatLevel: 0, startingUnlockId: null);
+
+        const string alphabet = "tes";
+        const int length = 4; // includes "test"
+        var totalToCheck = (long)Math.Pow(alphabet.Length, length);
+        var normal = new SeedSearchRequest(
+            settingPackId, setup, new Dictionary<int, TargetMatcher>(), Tier: 0, alphabet, length, totalToCheck,
+            SettingSlug: "normal", OtFriendly: true);
+
+        var inNormal = RunSearch(repo, normal);
+        var inChristmas = RunSearch(repo, normal with { ShopSeason = Engine.Shop.ShopSeasons.Christmas });
+
+        Assert.DoesNotContain("test", inNormal);
+        Assert.Contains("test", inChristmas);
+        Assert.NotEqual(inNormal.OrderBy(x => x), inChristmas.OrderBy(x => x));
+    }
+
+    /// <summary>
     /// Proves OtFriendly is tagged on every match regardless of gating, not just when the search
     /// itself was OtFriendly-gated (OtFriendlyNarrowsMatchesToASubsetIncludingAKnownGoodSeed proves
     /// the gating side separately) - same "vqrj"-alphabet ground truth (OtFriendlyCheckerTests
