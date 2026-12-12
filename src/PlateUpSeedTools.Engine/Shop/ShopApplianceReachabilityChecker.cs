@@ -31,7 +31,7 @@ public static class ShopApplianceReachabilityChecker
             ? profile.StartingOwnedApplianceIds
             : StartingKitchenBuilder.Build(repo, profile.StartingOwnedApplianceIds, cards.DishIds));
         var menu = cards is null ? null : ShopMenuContext.FromCardState(repo, cards);
-        var perDay = ownedCardsByDay is not null ? new PerDayShop(repo, seed, kitchen, currentSeason, ownedCardsByDay) : null;
+        var perDay = ownedCardsByDay is not null ? new PerDayShop(repo, seed, kitchen, currentSeason, ownedCardsByDay, cards?.DishIds) : null;
         var plain = perDay is null
             ? new ShopDaySimulator(repo, seed, kitchen, cards?.BonusStapleApplianceIds, currentSeason, menu, cards?.ExtraShopBlueprints ?? 0, cards?.UpgradedShopChances, cards?.RandomiseShopPrices ?? false, cards?.ExtraStartingBlueprints ?? 0)
             : null;

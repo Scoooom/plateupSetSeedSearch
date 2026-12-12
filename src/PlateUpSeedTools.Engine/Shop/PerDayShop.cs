@@ -17,24 +17,54 @@ public sealed class PerDayShop
     private readonly int _season;
     private readonly Func<int, IReadOnlyCollection<int>> _ownedByDay;
     private int _startingLettersApplied;
+    // Dishes whose appliances are already in the kitchen (the starting kitchen was built for them). Null = unknown, taken from the first night.
+    private HashSet<int>? _handledDishIds;
 
-    public PerDayShop(GameDataRepository repo, Seed seed, KitchenApplianceState kitchen, int season, Func<int, IReadOnlyCollection<int>> ownedByDay)
+    /// <param name="startingDishIds">The dishes the starting kitchen was built for (StartingKitchenBuilder). A dish that shows up in a later night's
+    /// owned set is a mid-run dish card: the game's HandleNewDish then adds the providers (and process appliances) it lacks to the kitchen, which
+    /// changes later nights' offers (verified: GTL purchase sweep, 678 dish-card scenarios). Null = take whatever is owned on the first night as the starting set.</param>
+    public PerDayShop(GameDataRepository repo, Seed seed, KitchenApplianceState kitchen, int season, Func<int, IReadOnlyCollection<int>> ownedByDay, IEnumerable<int>? startingDishIds = null)
     {
         _repo = repo;
         _seed = seed;
         _kitchen = kitchen;
         _season = season;
         _ownedByDay = ownedByDay;
+        _handledDishIds = startingDishIds?.ToHashSet();
     }
 
     public ShopDayResult SimulateDay(int day)
     {
-        var cards = ShopCardState.FromOwnedCards(_repo.ShopMenu, _ownedByDay(day));
+        var owned = _ownedByDay(day);
+        ApplyMidRunDishes(owned);
+        var cards = ShopCardState.FromOwnedCards(_repo.ShopMenu, owned);
         var menu = ShopMenuContext.FromCardState(_repo, cards);
         var newStartingLetters = Math.Max(0, cards.ExtraStartingBlueprints - _startingLettersApplied);
         _startingLettersApplied += newStartingLetters;
         return new ShopDaySimulator(
             _repo, _seed, _kitchen, cards.BonusStapleApplianceIds, _season, menu,
             cards.ExtraShopBlueprints, cards.UpgradedShopChances, cards.RandomiseShopPrices, newStartingLetters).SimulateDay(day, firstShopDay: newStartingLetters > 0);
+    }
+
+    // HandleNewDish for every dish card owned tonight that the kitchen was not built for.
+    private void ApplyMidRunDishes(IReadOnlyCollection<int> owned)
+    {
+        var dishIds = owned.Where(id => _repo.TryGetDishShopData(id, out _)).ToList();
+        if (_handledDishIds is null)
+        {
+            _handledDishIds = dishIds.ToHashSet();
+            return;
+        }
+
+        foreach (var id in dishIds)
+        {
+            if (_handledDishIds.Add(id))
+            {
+                foreach (var applianceId in StartingKitchenBuilder.MidRunDishAdditions(_repo, _kitchen, id))
+                {
+                    _kitchen.PlaceAppliance(applianceId);
+                }
+            }
+        }
     }
 }

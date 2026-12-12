@@ -50,4 +50,40 @@ public static class StartingKitchenBuilder
         kitchen.Add(BookingDeskId);
         return kitchen;
     }
+
+    /// <summary>
+    /// What the game's HandleNewDish + HandleNewIngredients add to the kitchen when a dish card is picked mid-run: the dish's dedicated ingredient
+    /// providers and its process appliances, minus what the kitchen already has (the real systems check the items/processes currently provided; the
+    /// dish's own provider/appliance IDs stand in for them here). The default (non-dedicated) ingredient providers it also creates never change
+    /// the shop's offers and are not modeled. Ground truth: GTL purchase sweep, every non-base dish picked on night 3.
+    /// </summary>
+    public static List<int> MidRunDishAdditions(GameDataRepository repo, KitchenApplianceState kitchen, int dishId)
+    {
+        var additions = new List<int>();
+        if (!repo.TryGetDishShopData(dishId, out var dish))
+        {
+            return additions;
+        }
+
+        foreach (var providerId in dish.DedicatedProviderIds.Distinct())
+        {
+            if (!kitchen.IsPlaced(providerId))
+            {
+                additions.Add(providerId);
+            }
+        }
+
+        foreach (var process in dish.ProcessAppliances)
+        {
+            if (!kitchen.IsPlaced(process.ApplianceId) && !additions.Contains(process.ApplianceId))
+            {
+                for (var i = 0; i < process.Count; i++)
+                {
+                    additions.Add(process.ApplianceId);
+                }
+            }
+        }
+
+        return additions;
+    }
 }
