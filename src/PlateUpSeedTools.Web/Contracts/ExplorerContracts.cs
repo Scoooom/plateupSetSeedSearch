@@ -3,8 +3,10 @@ namespace PlateUpSeedTools.Web.Contracts;
 /// <summary>One already-committed pick along the path being replayed - see ExplorerEndpoints.SimulateDay.
 /// Rerolled models the Bay Leaves plant's 1-reroll-per-night mechanic (same meaning as
 /// CardPathEntryDto.Rerolled in SearchContracts.cs) - replaying this day uses skipChoices: 1 instead
-/// of the base offer.</summary>
-public sealed record ExplorerPathEntryDto(int Day, int CardId, bool Rerolled = false);
+/// of the base offer.
+/// Popup is the 0-based ordinal of the night's card popup this pick answered (0 for nearly every night; 1 for a second popup
+/// on Turbo / Upton Abbey with heat 2+ - see CardDrawSimulator.SimulateNight).</summary>
+public sealed record ExplorerPathEntryDto(int Day, int CardId, bool Rerolled = false, int Popup = 0);
 
 /// <summary>
 /// Stateless "what does this seed offer on day N, given these earlier picks" query - the server
@@ -30,7 +32,9 @@ public sealed record ExplorerDayRequest(
     // strictly before the requested day" validation) with skipChoices: 1 instead of the base offer.
     // Distinct from ExplorerPathEntryDto.Rerolled, which is the stored bit for an already-committed
     // day being replayed.
-    bool Reroll = false);
+    bool Reroll = false,
+    // Which of the night's popups to show (0 = the first). Path must cover every earlier (Day, Popup) the player answered.
+    int Popup = 0);
 
 public sealed record ExplorerCardOptionDto(int Id, string Name, string Kind, int UnlockGroup);
 
@@ -44,7 +48,10 @@ public sealed record ExplorerDayResponse(
     int Day,
     IReadOnlyList<ExplorerCardOptionDto> Options,
     string? SourcePackName,
-    int? SelectedId);
+    int? SelectedId,
+    int Popup = 0,
+    // How many packs are active: a night has at most this many popups, so the client only probes Popup + 1 while it is smaller.
+    int ActivePackCount = 1);
 
 /// <summary>
 /// A shareable "arrive here already set up and walked to this point" snapshot for the Explorer -

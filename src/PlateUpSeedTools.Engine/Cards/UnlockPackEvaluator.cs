@@ -80,6 +80,14 @@ public static class UnlockPackEvaluator
     }
 
     /// <summary>
+    /// How many of the active packs could offer a card on <paramref name="day"/> given the owned set - i.e. how many popups that night
+    /// can have (see CardDrawSimulator.SimulateNight). Approximate for later days (the real owned set grows with picks), exact
+    /// for the known cases: Turbo / Upton Abbey with heat 2+ on nights 1-2.
+    /// </summary>
+    public static int CountPacksThatCanOffer(GameDataRepository repo, IReadOnlyList<int> activePackIds, HashSet<int> currentCards, int day, int tier) =>
+        activePackIds.Count(id => GetPossibleCardIds(repo, [id], currentCards, day, tier).Count > 0);
+
+    /// <summary>
     /// Projects <see cref="GetPossibleCardIds"/> onto <see cref="UnlockData.DishType"/> - "which dish
     /// classes could possibly be offered on day N," for the class-target search UI's reachability
     /// gate (e.g. "Any Main" shouldn't be selectable for a schedule that can never reach DishType 1).

@@ -350,7 +350,7 @@ public static class SearchEndpoints
             return Results.BadRequest(new { error = "At least one card target is required (or check OT Friendly / a map size / an achievement preset)." });
         }
 
-        var dayTargets = new Dictionary<int, TargetMatcher>();
+        var fixedTargets = new List<(int Day, TargetMatcher Matcher)>();
         var flexibleTargets = new List<TargetMatcher>();
         foreach (var target in request.DayTargets)
         {
@@ -361,7 +361,7 @@ public static class SearchEndpoints
 
             if (target.Day is int day)
             {
-                dayTargets[day] = matcher;
+                fixedTargets.Add((day, matcher));
             }
             else
             {
@@ -372,7 +372,7 @@ public static class SearchEndpoints
         // Class targets (TargetMatcher.AnyOfClass) can't participate in this check - we don't know
         // in advance which concrete card a class target will resolve to - so only exact-card targets
         // are checked here. See TargetMatcher.cs / UnlockPackEvaluator.HasBlockedByConflict's scope.
-        var exactCardIds = new HashSet<int>(dayTargets.Values.Concat(flexibleTargets).OfType<TargetMatcher.ExactCard>().Select(m => m.CardId));
+        var exactCardIds = new HashSet<int>(fixedTargets.Select(t => t.Matcher).Concat(flexibleTargets).OfType<TargetMatcher.ExactCard>().Select(m => m.CardId));
         if (UnlockPackEvaluator.HasBlockedByConflict(repo, exactCardIds, out var targetConflict))
         {
             return Results.BadRequest(new { error = $"'{repo.GetUnlock(targetConflict.CardId).Name}' and '{repo.GetUnlock(targetConflict.BlockedById).Name}' can never coexist (BlockedBy) - this target set can never be satisfied." });
@@ -450,6 +450,11 @@ public static class SearchEndpoints
             return Results.BadRequest(new { error = packError });
         }
 
+        if (!SeedSearcher.TrySplitDayTargets(repo, fixedTargets, setup, settingPackId, request.Tier, out var dayTargets, out var secondaryDayTargets, out var splitError))
+        {
+            return Results.BadRequest(new { error = splitError });
+        }
+
         var spaceSize = BigInteger.Pow(alphabet.Length, request.Length);
         var totalToCheck = request.Limit is long l
             ? Math.Min(l, (long)BigInteger.Min(spaceSize, long.MaxValue))
@@ -464,7 +469,7 @@ public static class SearchEndpoints
         }
 
         var searchRequest = new SeedSearchRequest(
-            settingPackId, setup, dayTargets, request.Tier, alphabet, request.Length, totalToCheck, excludedSeeds, flexibleTargets,
+            settingPackId, setup, dayTargets, request.Tier, alphabet, request.Length, totalToCheck, excludedSeeds, flexibleTargets, SecondaryDayTargets: secondaryDayTargets,
             // Reroll temporarily disabled (known-buggy skipChoices mechanic) - re-enable by
             // restoring `request.AllowRerollPerDay == true` here and in GetSearchPath, and
             // un-hiding the checkbox in search.html.
@@ -539,7 +544,7 @@ public static class SearchEndpoints
             return Results.BadRequest(new { error = dishError });
         }
 
-        var targetIds = new Dictionary<int, TargetMatcher>();
+        var fixedTargets = new List<(int Day, TargetMatcher Matcher)>();
         var flexibleTargets = new List<TargetMatcher>();
         foreach (var target in request.DayTargets)
         {
@@ -550,7 +555,7 @@ public static class SearchEndpoints
 
             if (target.Day is int day)
             {
-                targetIds[day] = matcher;
+                fixedTargets.Add((day, matcher));
             }
             else
             {
@@ -585,17 +590,32 @@ public static class SearchEndpoints
             return Results.BadRequest(new { error = packError });
         }
 
+        if (!SeedSearcher.TrySplitDayTargets(repo, fixedTargets, setup, settingPackId, request.Tier, out var targetIds, out var secondaryTargets, out var splitError))
+        {
+            return Results.BadRequest(new { error = splitError });
+        }
+
         var maxDay = Math.Max(targetIds.Count == 0 ? 0 : targetIds.Keys.Max(), flexibleTargets.Count > 0 ? FlexibleHorizon : 0);
         var paths = SeedSearcher.ResolveCardPaths(
             repo, new Seed(request.Seed), settingPackId, setup, targetIds, flexibleTargets, maxDay, request.Tier,
             // Reroll temporarily disabled (known-buggy skipChoices mechanic) - see StartSearch.
-            false, MaxCardPaths);
+            false, MaxCardPaths, secondaryTargets);
 
+        // A night with several popups yields several entries with the same Day, in popup order - number them.
         var pathDtos = paths
-            .Select(path => new CardPathDto(path
-                .Where(entry => entry.CardId is not null)
-                .Select(entry => new CardPathEntryDto(entry.Day, repo.GetUnlock(entry.CardId!.Value).Name, entry.Rerolled))
-                .ToList()))
+            .Select(path =>
+            {
+                var perDay = new Dictionary<int, int>();
+                return new CardPathDto(path
+                    .Where(entry => entry.CardId is not null)
+                    .Select(entry =>
+                    {
+                        var popup = perDay.GetValueOrDefault(entry.Day);
+                        perDay[entry.Day] = popup + 1;
+                        return new CardPathEntryDto(entry.Day, repo.GetUnlock(entry.CardId!.Value).Name, entry.Rerolled, popup);
+                    })
+                    .ToList());
+            })
             .ToList();
 
         return Results.Ok(new SearchPathResponse(pathDtos));

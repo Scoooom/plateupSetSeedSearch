@@ -199,7 +199,8 @@ public sealed record SearchPathRequest(
     string? CardPack = null,
     bool? AllowRerollPerDay = null);
 
-public sealed record CardPathEntryDto(int Day, string CardName, bool Rerolled);
+/// <summary>Popup is 0 for a night's first card, 1+ for later popups of the same night (Turbo / Upton Abbey with heat 2+).</summary>
+public sealed record CardPathEntryDto(int Day, string CardName, bool Rerolled, int Popup = 0);
 
 /// <summary>One complete, self-consistent day-by-day pick sequence - see SeedSearcher.ResolveCardPaths.</summary>
 public sealed record CardPathDto(IReadOnlyList<CardPathEntryDto> Days);

@@ -81,15 +81,20 @@ public static partial class ExplorerEndpoints
         // (declined the offer) has no entry, which is a legitimate gap, not an error: SimulateDay
         // still runs through every day 0..request.Day regardless, treating any day missing from the
         // path as a decline. Duplicate/out-of-range entries are the only real error cases here.
-        var orderedPath = request.Path.OrderBy(p => p.Day).ToList();
-        if (orderedPath.Select(p => p.Day).Distinct().Count() != orderedPath.Count)
+        var orderedPath = request.Path.OrderBy(p => p.Day).ThenBy(p => p.Popup).ToList();
+        if (request.Popup < 0)
+        {
+            return Results.BadRequest(new { error = "popup must be 0 or greater." });
+        }
+
+        if (orderedPath.Select(p => (p.Day, p.Popup)).Distinct().Count() != orderedPath.Count)
         {
             return Results.BadRequest(new { error = "path must not contain duplicate days." });
         }
 
-        if (orderedPath.Count > 0 && orderedPath[^1].Day >= request.Day)
+        if (orderedPath.Count > 0 && (orderedPath[^1].Day, orderedPath[^1].Popup).CompareTo((request.Day, request.Popup - 1)) > 0)
         {
-            return Results.BadRequest(new { error = "path must only cover days strictly before the requested day." });
+            return Results.BadRequest(new { error = "path must only cover days strictly before the requested day (or earlier popups of it)." });
         }
 
         var setting = repo.GetSetting(request.Setting);
@@ -119,7 +124,7 @@ public static partial class ExplorerEndpoints
         var seed = new Seed(request.Seed.ToLowerInvariant());
         var sim = new CardDrawSimulator(repo, seed, settingPackId, setup, request.Tier);
 
-        var pathByDay = orderedPath.ToDictionary(p => p.Day, p => p);
+        var pathByPopup = orderedPath.ToDictionary(p => (p.Day, p.Popup), p => p);
         CardDayResult result = null!; // always assigned - day floor is 0, loop always runs at least once
         // RestaurantMode/Kitchen/FindBonusUnlocks.cs's skip_choices = SCardActionDetails.RerollIndex + 1
         // - RerollIndex is a RUN-WIDE cumulative counter, NOT reset per night (ground-truth-confirmed
@@ -132,10 +137,6 @@ public static partial class ExplorerEndpoints
         // floor is 0 rather than 1 now (santa-workshop's Christmas Special Card fires there).
         for (var day = 0; day <= request.Day; day++)
         {
-            var pathEntry = pathByDay.TryGetValue(day, out var entry) ? entry : null;
-            var targetId = pathEntry?.CardId;
-            // An already-committed day replays with its own stored reroll bit; the frontier day
-            // (request.Day, never in Path) uses the live Reroll flag from this request instead.
             // Reroll temporarily disabled (known-buggy skipChoices mechanic) - see SearchEndpoints.
             // Restore `day == request.Day ? request.Reroll : pathEntry?.Rerolled == true` to re-enable.
             var isRerolled = false;
@@ -147,19 +148,21 @@ public static partial class ExplorerEndpoints
             var thisDay = day;
             try
             {
-                result = sim.SimulateDay(day, offered =>
+                // Every popup of a night is simulated; each is answered from the path by its ordinal, or declined (null) when the
+                // path has no entry for it - which also makes the requested (frontier) popup "report the offer without committing".
+                result = sim.SimulateNight(day, (popupIndex, offered) =>
                 {
-                    if (targetId is null)
+                    if (!pathByPopup.TryGetValue((thisDay, popupIndex), out var entry))
                     {
-                        return null; // The new frontier - report the offer without committing to a pick.
+                        return null;
                     }
 
-                    if (offered.Unlock1Id != targetId && offered.Unlock2Id != targetId)
+                    if (offered.Unlock1Id != entry.CardId && offered.Unlock2Id != entry.CardId)
                     {
                         throw new InvalidOperationException($"day {thisDay}'s stored pick is not a valid offer for this setup.");
                     }
 
-                    return targetId;
+                    return entry.CardId;
                 }, skipChoices);
             }
             catch (InvalidOperationException ex)
@@ -170,19 +173,20 @@ public static partial class ExplorerEndpoints
 
         // result is guaranteed non-null here: the day floor is 0 (see the loop above) and
         // request.Day < 0 is already rejected earlier, so the loop always runs at least once.
+        var popup = CardDrawSimulator.Popups(result).FirstOrDefault(p => p.PopupIndex == request.Popup && p.Unlock1Id is not null);
         var options = new List<ExplorerCardOptionDto>();
-        if (result.Unlock1Id is int u1)
+        if (popup?.Unlock1Id is int u1)
         {
             options.Add(ToOptionDto(repo, u1));
         }
 
-        if (result.Unlock2Id is int u2)
+        if (popup?.Unlock2Id is int u2)
         {
             options.Add(ToOptionDto(repo, u2));
         }
 
-        var sourcePackName = result.SourcePackId is int packId ? repo.GetPack(packId).Name : null;
-        return Results.Ok(new ExplorerDayResponse(request.Day, options, sourcePackName, result.SelectedId));
+        var sourcePackName = popup?.SourcePackId is int packId ? repo.GetPack(packId).Name : null;
+        return Results.Ok(new ExplorerDayResponse(request.Day, options, sourcePackName, popup?.SelectedId, request.Popup, sim.ActivePackCount));
     }
 
     private static ExplorerCardOptionDto ToOptionDto(GameDataRepository repo, int id)

@@ -932,4 +932,107 @@ public class SeedSearcherTests
 
         return new string(chars);
     }
+
+    // ---- Two card popups on one night (Turbo / Upton Abbey with heat 2+, nights 1-2) ----
+
+    private const int StrawberryTrifleId = 284612652;
+    private const int VegetablePiesId = -1802123036;
+
+    [Fact]
+    public void TwoTargetsOnOneNightMatchTheSeedsWhereBothPopupsOfferThem()
+    {
+        var repo = new GameDataRepository(Path.Combine(AppContext.BaseDirectory, "data", "settings"));
+        var settingPackId = repo.ResolveCardSchedulePackId("turbo")!.Value;
+        var setup = RunSetup.Resolve(repo, PiesId, subOptionChoice: null, heatLevel: 2, startingUnlockId: repo.ResolveCardScheduleStartingUnlockId("turbo"));
+        const string alphabet = "bdghjmqr";
+        const int length = 4;
+        var total = (long)Math.Pow(alphabet.Length, length);
+
+        // Independent reference: simulate nights 0-2 and pin one card per popup on night 2.
+        var expected = new HashSet<string>();
+        for (var i = 0L; i < total; i++)
+        {
+            var seedString = IndexToSeedString(i, alphabet, length);
+            var sim = new CardDrawSimulator(repo, new Seed(seedString), settingPackId, new ResolvedRunSetup(new HashSet<int>(setup.InitiallyOwnedIds), setup.BonusPackIds));
+            var ok = false;
+            var taken = new HashSet<int>();
+            for (var day = 0; day <= 2; day++)
+            {
+                var r = sim.SimulateNight(day, (_, o) =>
+                {
+                    if (day != 2)
+                    {
+                        return o.Unlock1Id;
+                    }
+
+                    // Either card may arrive in either popup; each popup spends its pick on a wanted card it offers.
+                    foreach (var want in new[] { StrawberryTrifleId, VegetablePiesId })
+                    {
+                        if (!taken.Contains(want) && (o.Unlock1Id == want || o.Unlock2Id == want))
+                        {
+                            taken.Add(want);
+                            return want;
+                        }
+                    }
+
+                    return o.Unlock1Id;
+                });
+                if (day == 2)
+                {
+                    ok = taken.Count == 2;
+                }
+            }
+
+            if (ok)
+            {
+                expected.Add(seedString);
+            }
+        }
+
+        Assert.NotEmpty(expected);
+
+        var request = new SeedSearchRequest(
+            settingPackId, setup, new Dictionary<int, TargetMatcher> { [2] = new TargetMatcher.ExactCard(StrawberryTrifleId) }, Tier: 0, alphabet, length, total,
+            SecondaryDayTargets: new Dictionary<int, IReadOnlyList<TargetMatcher>> { [2] = [new TargetMatcher.ExactCard(VegetablePiesId)] });
+        var actual = RunSearch(repo, request);
+
+        // The searcher dedups seeds that hash identically, so compare by hash.
+        var eh = expected.Select(x => new Seed(x).IntValue).ToHashSet(); var ah = actual.Select(x => new Seed(x).IntValue).ToHashSet();
+        Assert.True(eh.SetEquals(ah), $"onlyExpected={string.Join(",", expected.Where(x => !ah.Contains(new Seed(x).IntValue)).Take(5))} onlyActual={string.Join(",", actual.Where(x => !eh.Contains(new Seed(x).IntValue)).Take(5))} counts {eh.Count}/{ah.Count}");
+    }
+
+    [Fact]
+    public void ResolveCardPathsReportsBothCardsOfATwoPopupNight()
+    {
+        var repo = new GameDataRepository(Path.Combine(AppContext.BaseDirectory, "data", "settings"));
+        var settingPackId = repo.ResolveCardSchedulePackId("turbo")!.Value;
+        var setup = RunSetup.Resolve(repo, PiesId, subOptionChoice: null, heatLevel: 2, startingUnlockId: repo.ResolveCardScheduleStartingUnlockId("turbo"));
+
+        // Find a seed that satisfies both pins, then ask for its card path.
+        var targets = new Dictionary<int, TargetMatcher> { [2] = new TargetMatcher.ExactCard(StrawberryTrifleId) };
+        var secondary = new Dictionary<int, IReadOnlyList<TargetMatcher>> { [2] = [new TargetMatcher.ExactCard(VegetablePiesId)] };
+        var found = RunSearch(repo, new SeedSearchRequest(settingPackId, setup, targets, Tier: 0, "bdgh", 4, 256, SecondaryDayTargets: secondary));
+        Assert.NotEmpty(found);
+
+        var paths = SeedSearcher.ResolveCardPaths(
+            repo, new Seed(found.First()), settingPackId, setup, targets, new List<TargetMatcher>(), maxDay: 2, tier: 0,
+            allowRerollPerDay: false, maxPaths: 3, secondaryDayTargets: secondary);
+
+        Assert.NotEmpty(paths);
+        var day2 = paths[0].Where(e => e.Day == 2).Select(e => e.CardId!.Value).ToList();
+        Assert.Equal(2, day2.Count); // one entry per popup of the night
+        Assert.Equal(new[] { StrawberryTrifleId, VegetablePiesId }.OrderBy(x => x), day2.OrderBy(x => x));
+    }
+
+    [Fact]
+    public void ASecondTargetOnTheSameNightIsRejectedWhereOnlyOnePopupCanHappen()
+    {
+        var repo = new GameDataRepository(Path.Combine(AppContext.BaseDirectory, "data", "settings"));
+        var settingPackId = repo.ResolveUnlockPackId("normal");
+        var setup = RunSetup.Resolve(repo, PiesId, subOptionChoice: null, heatLevel: 0, startingUnlockId: null);
+        var ok = SeedSearcher.TrySplitDayTargets(
+            repo, [(3, new TargetMatcher.ExactCard(1)), (3, new TargetMatcher.ExactCard(2))], setup, settingPackId, 0, out _, out _, out var error);
+        Assert.False(ok);
+        Assert.Contains("only offers one card", error);
+    }
 }

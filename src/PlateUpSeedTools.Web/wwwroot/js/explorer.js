@@ -43,7 +43,7 @@ let pendingOriginatingSearch = null;
 // night - only relevant for packs with a Day=0 UnlockConditionOnce (santa-workshop's Christmas
 // Special Card) but harmless otherwise, same as the day-0 floor added engine/API-side.
 function makeRootNode() {
-  return { id: "root", day: -1, cardId: null, label: null, sourcePackName: null, rerolled: false, parent: null, children: new Map() };
+  return { id: "root", day: -1, popup: 0, empty: false, cardId: null, label: null, sourcePackName: null, rerolled: false, parent: null, children: new Map() };
 }
 
 function setStatus(message, isError) {
@@ -346,7 +346,7 @@ function pathToNode(node) {
   const entries = [];
   for (let n = node; n && n.parent; n = n.parent) {
     if (n.cardId !== null) {
-      entries.push({ day: n.day, cardId: n.cardId, rerolled: n.rerolled });
+      entries.push({ day: n.day, cardId: n.cardId, rerolled: n.rerolled, popup: n.popup });
     }
   }
   entries.reverse();
@@ -367,12 +367,13 @@ function currentSetupPayload() {
   };
 }
 
-async function fetchExplorerDay(node, day, reroll = false) {
+// popup: which of the night's card popups to show (0 = the first; 1 = the second card of a Turbo / Upton Abbey night with heat 2+).
+async function fetchExplorerDay(node, day, popup = 0, reroll = false) {
   try {
     const response = await fetch("/api/explorer/day", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...currentSetupPayload(), path: pathToNode(node), day, reroll }),
+      body: JSON.stringify({ ...currentSetupPayload(), path: pathToNode(node), day, popup, reroll }),
     });
     const body = await response.json();
     if (!response.ok) {
@@ -387,7 +388,7 @@ async function fetchExplorerDay(node, day, reroll = false) {
 }
 
 function nodeLabel(node) {
-  return `Day ${node.day}: ${node.rerolled ? "🔄 " : ""}${node.label}`;
+  return `Day ${node.day}${node.popup > 0 ? " (card " + (node.popup + 1) + ")" : ""}: ${node.rerolled ? "🔄 " : ""}${node.label}`;
 }
 
 function renderTree() {
@@ -472,13 +473,21 @@ function renderTreeNode(node) {
 // clobbering whatever the user navigated to in the meantime.
 let explorationGeneration = 0;
 
-function getOrCreateChild(parentNode, day, option, sourcePackName, rerolled = false) {
-  const key = option ? option.id : "skip";
+// Children are keyed by (day, popup, pick) - a node's next step is either the SAME night's next card popup or the next day's
+// first popup, and a skip at one must not collide with a skip at the other.
+function childKey(day, popup, option) {
+  return `${day}.${popup}/${option ? option.id : "skip"}`;
+}
+
+function getOrCreateChild(parentNode, day, option, sourcePackName, rerolled = false, popup = 0, empty = false) {
+  const key = childKey(day, popup, option);
   let child = parentNode.children.get(key);
   if (!child) {
     child = {
       id: `${parentNode.id}/${key}`,
       day,
+      popup,
+      empty, // an auto-skipped night that offered nothing at all (no later popup can follow it)
       cardId: option ? option.id : null,
       label: option ? option.name : null,
       sourcePackName,
@@ -507,39 +516,58 @@ async function viewNode(walkStart, highlightNode) {
 // navigation/branching stays correct) - it's just not shown as an interactive step. Does NOT touch
 // `currentNode`/tree highlighting - that's fixed once by the caller (viewNode) and must stay put
 // regardless of which internal node this walk passes through or stops on.
+// The number of active packs (== the most card popups one night can have) - learned from every day response; 1 until the first.
+let activePackCount = 1;
+
 async function renderFrontier(walkStart, myGeneration) {
   let current = walkStart;
 
   while (true) {
-    const nextDay = current.day + 1;
+    // After a card (or a skip) in a night, the SAME night may show one more popup before the next day starts: only possible when
+    // several packs are active (heat 2+), and never right after a night that offered nothing at all.
+    const mayHaveAnotherPopup = current.parent !== null && !current.empty && current.popup + 1 < activePackCount && current.day >= 0;
+    const probes = mayHaveAnotherPopup ? [[current.day, current.popup + 1], [current.day + 1, 0]] : [[current.day + 1, 0]];
 
-    if (myGeneration === explorationGeneration) {
-      dayPanelEl.innerHTML = "";
-      const loading = document.createElement("p");
-      loading.textContent = `Loading day ${nextDay}...`;
-      dayPanelEl.appendChild(loading);
+    let shown = false;
+    for (const [day, popup] of probes) {
+      if (myGeneration === explorationGeneration) {
+        dayPanelEl.innerHTML = "";
+        const loading = document.createElement("p");
+        loading.textContent = `Loading day ${day}...`;
+        dayPanelEl.appendChild(loading);
+      }
+
+      const response = await fetchExplorerDay(current, day, popup);
+      if (myGeneration !== explorationGeneration || !response) {
+        return; // stale (user navigated elsewhere while this was in flight) or failed
+      }
+
+      activePackCount = response.activePackCount ?? activePackCount;
+      if (response.options.length === 0) {
+        if (popup === 0) {
+          // Nothing offered tonight at all: skip silently, an auto-skipped night cannot have a second popup either.
+          current = getOrCreateChild(current, day, null, null, false, 0, true);
+          shown = true; // continue the outer loop from the new node
+          break;
+        }
+        continue; // no second popup tonight - probe the next day instead
+      }
+
+      renderDayPanel(current, day, response, false, popup);
+      return;
     }
 
-    const response = await fetchExplorerDay(current, nextDay);
-    if (myGeneration !== explorationGeneration || !response) {
-      return; // stale (user navigated elsewhere while this was in flight) or failed
+    if (!shown) {
+      return;
     }
-
-    if (response.options.length === 0) {
-      current = getOrCreateChild(current, nextDay, null, null);
-      continue; // don't render this day at all - just move on to the next one
-    }
-
-    renderDayPanel(current, nextDay, response);
-    return;
   }
 }
 
-function renderDayPanel(node, day, response, rerollView = false) {
+function renderDayPanel(node, day, response, rerollView = false, popup = 0) {
   dayPanelEl.innerHTML = "";
 
   const heading = document.createElement("h2");
-  heading.textContent = `Day ${day}`;
+  heading.textContent = popup > 0 ? `Day ${day} - card ${popup + 1}` : `Day ${day}`;
   dayPanelEl.appendChild(heading);
 
   if (response.sourcePackName) {
@@ -575,10 +603,10 @@ function renderDayPanel(node, day, response, rerollView = false) {
     button.type = "button";
     button.className = "day-option-button";
     button.textContent = option.name;
-    if (node.children.has(option.id)) {
+    if (node.children.has(childKey(day, popup, option))) {
       button.classList.add("already-explored");
     }
-    button.addEventListener("click", () => choose(node, day, option, response.sourcePackName, rerollView));
+    button.addEventListener("click", () => choose(node, day, option, response.sourcePackName, rerollView, popup));
     optionsEl.appendChild(button);
   }
   dayPanelEl.appendChild(optionsEl);
@@ -600,8 +628,8 @@ function renderDayPanel(node, day, response, rerollView = false) {
   const skipButton = document.createElement("button");
   skipButton.type = "button";
   skipButton.className = "link-button";
-  skipButton.textContent = node.children.has("skip") ? "Skip (already explored)" : "Skip this offer";
-  skipButton.addEventListener("click", () => choose(node, day, null, null, false));
+  skipButton.textContent = node.children.has(childKey(day, popup, null)) ? "Skip (already explored)" : "Skip this offer";
+  skipButton.addEventListener("click", () => choose(node, day, null, null, false, popup));
   dayPanelEl.appendChild(skipButton);
 }
 
@@ -613,8 +641,8 @@ async function toggleReroll(node, day, reroll) {
   void reroll;
 }
 
-async function choose(parentNode, day, option, sourcePackName, rerolled = false) {
-  const child = getOrCreateChild(parentNode, day, option, sourcePackName, rerolled);
+async function choose(parentNode, day, option, sourcePackName, rerolled = false, popup = 0) {
+  const child = getOrCreateChild(parentNode, day, option, sourcePackName, rerolled, popup);
   await viewNode(child, child);
 }
 
@@ -766,11 +794,12 @@ async function applyPreload(preload) {
   let node = rootNode;
   for (const step of preload.path ?? []) {
     const rerolled = Boolean(step.rerolled);
-    const response = await fetchExplorerDay(node, step.day, rerolled);
+    const popup = Number(step.popup ?? 0);
+    const response = await fetchExplorerDay(node, step.day, popup, rerolled);
     if (!response) break;
     const option = response.options.find((o) => o.id === step.cardId);
     if (!option) break;
-    node = getOrCreateChild(node, step.day, option, response.sourcePackName, rerolled);
+    node = getOrCreateChild(node, step.day, option, response.sourcePackName, rerolled, popup);
   }
 
   await viewNode(node, node);

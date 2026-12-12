@@ -95,8 +95,8 @@ public static class SearchCommand
             return 1;
         }
 
-        var targetNames = new Dictionary<int, string>();
-        var dayTargets = new Dictionary<int, TargetMatcher>();
+        var targetNames = new List<(int Day, string Name)>();
+        var fixedTargets = new List<(int Day, TargetMatcher Matcher)>();
         foreach (var (day, cardName) in options.DayTargets)
         {
             if (!TryResolveUnlockByName(repo, cardName, "card", out var card))
@@ -104,8 +104,8 @@ public static class SearchCommand
                 return 1;
             }
 
-            targetNames[day] = card.Name;
-            dayTargets[day] = new TargetMatcher.ExactCard(card.Id);
+            targetNames.Add((day, card.Name));
+            fixedTargets.Add((day, new TargetMatcher.ExactCard(card.Id)));
         }
 
         foreach (var (day, className) in options.DayClassTargets)
@@ -116,8 +116,8 @@ public static class SearchCommand
                 return 1;
             }
 
-            targetNames[day] = $"Any {DishTypeCatalog.Names[dishType]}";
-            dayTargets[day] = new TargetMatcher.AnyOfClass(dishType);
+            targetNames.Add((day, $"Any {DishTypeCatalog.Names[dishType]}"));
+            fixedTargets.Add((day, new TargetMatcher.AnyOfClass(dishType)));
         }
 
         var flexibleTargetNames = new List<string>();
@@ -148,7 +148,7 @@ public static class SearchCommand
         // Class targets can't participate in this check - we don't know in advance which concrete
         // card a class target will resolve to - so only exact-card targets are checked here. See
         // TargetMatcher.cs / UnlockPackEvaluator.HasBlockedByConflict's scope.
-        var exactCardIds = new HashSet<int>(dayTargets.Values.Concat(flexibleTargets).OfType<TargetMatcher.ExactCard>().Select(m => m.CardId));
+        var exactCardIds = new HashSet<int>(fixedTargets.Select(t => t.Matcher).Concat(flexibleTargets).OfType<TargetMatcher.ExactCard>().Select(m => m.CardId));
         if (UnlockPackEvaluator.HasBlockedByConflict(repo, exactCardIds, out var conflict))
         {
             Console.WriteLine($"'{repo.GetUnlock(conflict.CardId).Name}' and '{repo.GetUnlock(conflict.BlockedById).Name}' can never coexist (BlockedBy) - this target set can never be satisfied.");
@@ -220,7 +220,7 @@ public static class SearchCommand
                 Console.WriteLine($"Franchise carryover: {string.Join(", ", options.FranchiseCardNames)}");
             }
 
-            var targetSummary = targetNames.OrderBy(t => t.Key).Select(t => $"d{t.Key}={t.Value}")
+            var targetSummary = targetNames.OrderBy(t => t.Day).Select(t => $"d{t.Day}={t.Name}")
                 .Concat(flexibleTargetNames.Select(n => $"{n} (any day, by day 15)"));
             Console.WriteLine($"Targets: {string.Join(", ", targetSummary)}");
             Console.WriteLine($"Searching {options.Alphabet.Length}^{options.Length} = {spaceSize:N0} seed(s) (checking {totalToCheck:N0})...");
@@ -237,9 +237,15 @@ public static class SearchCommand
             Console.WriteLine($"Note: no --season given, assuming normal. The game's shop pool follows the PLAYER's date (today is {ShopSeasons.NameOf(ShopSeasons.FromDate(DateTime.Now))}); pass --season to match.");
         }
 
+        if (!SeedSearcher.TrySplitDayTargets(repo, fixedTargets, setup, settingPackId, options.Tier, out var dayTargets, out var secondaryDayTargets, out var splitError))
+        {
+            Console.WriteLine(splitError);
+            return 1;
+        }
+
         var request = new SeedSearchRequest(
             settingPackId, setup, dayTargets, options.Tier, options.Alphabet, options.Length, totalToCheck, options.ExcludedSeeds, flexibleTargets,
-            SettingSlug: options.SettingSlug, OtFriendly: options.OtFriendly, AllowRerollPerDay: options.AllowRerollPerDay,
+            SecondaryDayTargets: secondaryDayTargets, SettingSlug: options.SettingSlug, OtFriendly: options.OtFriendly, AllowRerollPerDay: options.AllowRerollPerDay,
             MapSizes: mapSizes.Count > 0 ? mapSizes : null, RequiredShopApplianceIds: achievementPreset?.ApplianceIds, ShopSeason: shopSeason);
 
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();
@@ -345,8 +351,8 @@ public static class SearchCommand
         public int HeatLevel { get; init; }
         public int Tier { get; init; }
         public required List<string> FranchiseCardNames { get; init; }
-        public required Dictionary<int, string> DayTargets { get; init; }
-        public required Dictionary<int, string> DayClassTargets { get; init; }
+        public required List<(int Day, string Card)> DayTargets { get; init; }
+        public required List<(int Day, string Class)> DayClassTargets { get; init; }
         public required List<string> AnyDayCardNames { get; init; }
         public required List<string> AnyDayClassNames { get; init; }
         public required string Alphabet { get; init; }
@@ -377,8 +383,8 @@ public static class SearchCommand
         var heat = 0;
         var tier = 0;
         var franchiseCardNames = new List<string>();
-        var dayTargets = new Dictionary<int, string>();
-        var dayClassTargets = new Dictionary<int, string>();
+        var dayTargets = new List<(int Day, string Card)>();
+        var dayClassTargets = new List<(int Day, string Class)>();
         var anyDayCardNames = new List<string>();
         var anyDayClassNames = new List<string>();
         var alphabet = Seed.FriendlyCharacters;
@@ -425,7 +431,7 @@ public static class SearchCommand
                         return null;
                     }
 
-                    dayTargets[day] = parts[1];
+                    dayTargets.Add((day, parts[1]));
                     break;
                 case "--day-class" when i + 1 < args.Length:
                     var rawClass = args[++i];
@@ -436,7 +442,7 @@ public static class SearchCommand
                         return null;
                     }
 
-                    dayClassTargets[classDay] = classParts[1];
+                    dayClassTargets.Add((classDay, classParts[1]));
                     break;
                 case "--any-day-card" when i + 1 < args.Length:
                     anyDayCardNames.Add(args[++i]);
@@ -497,15 +503,6 @@ public static class SearchCommand
                 default:
                     Console.WriteLine($"Unknown or incomplete argument '{args[i]}'");
                     return null;
-            }
-        }
-
-        foreach (var day in dayTargets.Keys)
-        {
-            if (dayClassTargets.ContainsKey(day))
-            {
-                Console.WriteLine($"Day {day} has both --day and --day-class targets - a day can only have one target.");
-                return null;
             }
         }
 

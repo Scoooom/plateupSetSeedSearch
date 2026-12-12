@@ -2116,9 +2116,10 @@ function renderPathTabs(seed, paths) {
 
 function renderPathDays(seed, path) {
   previewDialogPath.innerHTML = "";
-  for (const { day, cardName, rerolled } of path.days) {
+  for (const { day, cardName, rerolled, popup } of path.days) {
     const li = document.createElement("li");
-    li.textContent = rerolled ? `Day ${day}: 🔄 reroll → ${cardName}` : `Day ${day}: ${cardName}`;
+    const dayLabel = popup > 0 ? `Day ${day} (card ${popup + 1})` : `Day ${day}`;
+    li.textContent = rerolled ? `${dayLabel}: 🔄 reroll → ${cardName}` : `${dayLabel}: ${cardName}`;
     previewDialogPath.appendChild(li);
   }
   wireExplorerLink(seed, path);
@@ -2135,9 +2136,9 @@ async function ensureExplorerHash(path) {
   }
 
   const steps = path.days
-    .map(({ day, cardName, rerolled }) => {
+    .map(({ day, cardName, rerolled, popup }) => {
       const unlock = unlocksForSetting.find((u) => u.name === cardName);
-      return unlock ? { day, cardId: unlock.id, rerolled: Boolean(rerolled) } : null;
+      return unlock ? { day, cardId: unlock.id, rerolled: Boolean(rerolled), popup: popup ?? 0 } : null;
     })
     .filter(Boolean);
 
