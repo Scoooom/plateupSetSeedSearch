@@ -74,14 +74,14 @@ public static class LayoutColors
     // do, rather than the same thin hairline as every other tile-to-tile edge. A warm stone tone,
     // deliberately distinct from every door/hatch color above and from the room palette below (see
     // RoomColors) so it never gets mistaken for a room fill or an opening.
-    public static readonly SKColor WallColor = SKColor.Parse("#b8a688");
+    public static readonly SKColor WallColor = SKColor.Parse("#000000");
 
     // Mirrors app.js:32-38's FEATURE_COLORS. Keyed by FeatureDto.Type.ToLowerInvariant().
     private static readonly IReadOnlyDictionary<string, SKColor> FeatureColors = new Dictionary<string, SKColor>
     {
-        ["frontdoor"] = SKColor.Parse("#ffe066"),
-        ["door"] = SKColor.Parse("#f1e6d8"),
-        ["doorreversed"] = SKColor.Parse("#f1e6d8"),
+        ["frontdoor"] = SKColor.Parse("#0001ff"),
+        ["door"] = SKColor.Parse("#ffffff"),
+        ["doorreversed"] = SKColor.Parse("#ffffff"),
         ["hatch"] = SKColor.Parse("#7fd4c1"),
     };
 

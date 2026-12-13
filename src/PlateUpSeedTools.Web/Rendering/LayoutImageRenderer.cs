@@ -84,7 +84,8 @@ public static class LayoutImageRenderer
         using var canvas = new SKCanvas(bitmap);
 
         canvas.Clear(FrameColor);
-        DrawFrame(canvas, widthPx, heightPx, layout.SettingName, layout.Seed);
+        var sizeText = $"{layout.Tiles.Max(t => t.X) - layout.Tiles.Min(t => t.X) + 1} x {layout.Tiles.Max(t => t.Y) - layout.Tiles.Min(t => t.Y) + 1}";
+        DrawFrame(canvas, widthPx, heightPx, layout.SettingName, layout.Seed, sizeText);
 
         // Everything below draws in map-local coordinates (CellOrigin is unchanged), shifted into the
         // frame's inner area. Nothing is clipped to the map rect, so a door/wall bar overhanging the
@@ -128,7 +129,7 @@ public static class LayoutImageRenderer
     // Border plus a one-line header: theme (setting) name on the left, seed on the right, so a
     // shared image is self-describing. Font sizes shrink uniformly if the two would collide on a
     // narrow map.
-    private static void DrawFrame(SKCanvas canvas, int widthPx, int heightPx, string themeName, string seed)
+    private static void DrawFrame(SKCanvas canvas, int widthPx, int heightPx, string themeName, string seed, string sizeText)
     {
         using var borderPaint = new SKPaint
         {
@@ -149,7 +150,7 @@ public static class LayoutImageRenderer
         using var labelFont = new SKFont { Size = HeaderLabelFontPx, Embolden = true };
 
         var available = widthPx - (2 * MapMarginPx);
-        var needed = themeFont.MeasureText(themeName) + HeaderGapPx
+        var needed = themeFont.MeasureText(themeName) + HeaderGapPx + labelFont.MeasureText(sizeText) + HeaderGapPx
             + labelFont.MeasureText("SEED") + HeaderLabelGapPx + seedFont.MeasureText(seedText);
         if (needed > available)
         {
@@ -166,6 +167,10 @@ public static class LayoutImageRenderer
         var seedWidth = seedFont.MeasureText(seedText);
 
         canvas.DrawText(themeName, MapMarginPx, centerY + (themeFont.Size * 0.35f), SKTextAlign.Left, themeFont, textPaint);
+        // Map size (width x height in tiles), dimmed like the SEED label, right after the theme name.
+        canvas.DrawText(
+            sizeText, MapMarginPx + themeFont.MeasureText(themeName) + HeaderGapPx,
+            centerY + (labelFont.Size * 0.35f), SKTextAlign.Left, labelFont, labelPaint);
         canvas.DrawText(seedText, rightEdge, centerY + (seedFont.Size * 0.35f), SKTextAlign.Right, seedFont, textPaint);
         canvas.DrawText(
             "SEED", rightEdge - seedWidth - HeaderLabelGapPx, centerY + (labelFont.Size * 0.35f),

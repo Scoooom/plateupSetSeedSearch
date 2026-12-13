@@ -18,9 +18,9 @@ const colorPanelResetAllButton = document.getElementById("color-panel-reset-all"
 // LayoutColors.cs) - kept in sync with that C# copy by convention. Used as the fallback in
 // shippedDefaultColor below, and as legend/panel swatch colors via resolveColor/buildColorEntries.
 const FEATURE_COLORS = {
-  frontdoor: "#ffe066",
-  door: "#f1e6d8",
-  doorreversed: "#f1e6d8",
+  frontdoor: "#0001ff",
+  door: "#ffffff",
+  doorreversed: "#ffffff",
   hatch: "#7fd4c1",
 };
 const DEFAULT_FEATURE_COLOR = "#9a8a76";
@@ -29,7 +29,7 @@ const DEFAULT_FEATURE_COLOR = "#9a8a76";
 // concept in the underlying data; LayoutImageRenderer.DrawWalls derives them from tile/feature
 // adjacency), so unlike the feature swatches above this is a fixed legend entry rather than one
 // built from data seen on this layout - any real layout has walls somewhere.
-const WALL_COLOR = "#b8a688";
+const WALL_COLOR = "#000000";
 
 // Mirrors LayoutColors.RoomCodes - short codes the server also draws on every room instance in the
 // rendered image (LayoutImageRenderer.DrawRoomLabels), so identity never depends on color alone.
