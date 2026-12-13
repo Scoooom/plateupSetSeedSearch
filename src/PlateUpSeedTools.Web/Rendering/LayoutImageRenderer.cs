@@ -43,6 +43,14 @@ public static class LayoutImageRenderer
     // (FrontDoorThicknessPx / 2, ~6px).
     private const float MapMarginPx = 20f;
     private const float HeaderPx = 72f;
+    // Footer: one chip per physical room ("[color] KIT 40"), wrapped onto as many rows as needed.
+    private const float FooterRowPx = 34f;
+    private const float FooterPadPx = 10f;
+    private const float FooterChipGapPx = 30f;
+    private const float FooterSwatchPx = 16f;
+    private const float FooterFontPx = 20f;
+    private const float FooterSwatchGapPx = 12f;
+    private const float FooterLabelGapPx = 8f;
     private const float FrameBorderPx = 3f;
     private const float HeaderFontPx = 26f;
     private const float HeaderLabelFontPx = 16f;
@@ -78,7 +86,12 @@ public static class LayoutImageRenderer
         var mapWidthPx = (int)MathF.Round(bounds.Width * TileSizePx);
         var mapHeightPx = (int)MathF.Round(bounds.Height * TileSizePx);
         var widthPx = mapWidthPx + (int)(2 * MapMarginPx);
-        var heightPx = mapHeightPx + (int)HeaderPx + (int)MapMarginPx;
+
+        var (roomOrderByType, indexByRoomId) = GroupRoomsByInstance(layout.Tiles);
+        var roomStats = BuildRoomStats(layout.Tiles, roomOrderByType, indexByRoomId, colorOverrides);
+        var footerRows = LayoutFooterRows(roomStats, widthPx - (2 * MapMarginPx));
+        var footerPx = footerRows.Count == 0 ? 0f : (footerRows.Count * FooterRowPx) + FooterPadPx;
+        var heightPx = mapHeightPx + (int)HeaderPx + (int)MapMarginPx + (int)MathF.Ceiling(footerPx);
 
         using var bitmap = new SKBitmap(widthPx, heightPx);
         using var canvas = new SKCanvas(bitmap);
@@ -86,6 +99,7 @@ public static class LayoutImageRenderer
         canvas.Clear(FrameColor);
         var sizeText = $"{layout.Tiles.Max(t => t.X) - layout.Tiles.Min(t => t.X) + 1} x {layout.Tiles.Max(t => t.Y) - layout.Tiles.Min(t => t.Y) + 1}";
         DrawFrame(canvas, widthPx, heightPx, layout.SettingName, layout.Seed, sizeText);
+        DrawFooter(canvas, heightPx, footerRows);
 
         // Everything below draws in map-local coordinates (CellOrigin is unchanged), shifted into the
         // frame's inner area. Nothing is clipped to the map rect, so a door/wall bar overhanging the
@@ -101,8 +115,6 @@ public static class LayoutImageRenderer
         {
             canvas.DrawRect(SKRect.Create(0, 0, mapWidthPx, mapHeightPx), hairlinePaint);
         }
-
-        var (roomOrderByType, indexByRoomId) = GroupRoomsByInstance(layout.Tiles);
 
         using (var tilePaint = new SKPaint { Style = SKPaintStyle.Fill })
         {
@@ -175,6 +187,94 @@ public static class LayoutImageRenderer
         canvas.DrawText(
             "SEED", rightEdge - seedWidth - HeaderLabelGapPx, centerY + (labelFont.Size * 0.35f),
             SKTextAlign.Right, labelFont, labelPaint);
+    }
+
+    private sealed record RoomStat(string Code, int Tiles, SKColor Color);
+
+    // One entry per physical room (RoomId), first-seen order, labelled with the same code the room's
+    // map badge uses (R1/R2/... for Unassigned) and swatched with its actual fill color, so two
+    // Dining rooms stay distinguishable even though they share the "DIN" code.
+    private static List<RoomStat> BuildRoomStats(
+        IReadOnlyList<TileDto> tiles, Dictionary<string, List<int>> roomOrderByType,
+        Dictionary<int, int> indexByRoomId, IReadOnlyDictionary<string, SKColor>? colorOverrides)
+    {
+        var unassignedIndex = UnassignedIndexByRoomId(tiles);
+        // Dining first, then Kitchen, then everything else; OrderBy is stable, so ties keep first-seen order.
+        return tiles.GroupBy(t => t.RoomId).OrderBy(g => g.First().RoomType switch
+        {
+            "Dining" => 0,
+            "Kitchen" => 1,
+            _ => 2,
+        }).Select(g =>
+        {
+            var first = g.First();
+            var code = first.RoomType == "Unassigned"
+                ? $"R{unassignedIndex[first.RoomId] + 1}"
+                : LayoutColors.RoomCode(first.RoomType);
+            return new RoomStat(code, g.Count(), ColorForTile(first, roomOrderByType, indexByRoomId, colorOverrides));
+        }).ToList();
+    }
+
+    private static float ChipWidth(RoomStat room, SKFont labelFont, SKFont valueFont) =>
+        FooterSwatchPx + FooterSwatchGapPx + labelFont.MeasureText(room.Code) + FooterLabelGapPx + valueFont.MeasureText(room.Tiles.ToString());
+
+    private static List<List<RoomStat>> LayoutFooterRows(IReadOnlyList<RoomStat> rooms, float available)
+    {
+        // Same size for code and number, no synthetic bold (it smears at this size); the two are told
+        // apart by color alone.
+        using var labelFont = new SKFont { Size = FooterFontPx };
+        using var valueFont = new SKFont { Size = FooterFontPx };
+        var rows = new List<List<RoomStat>>();
+        var rowWidth = 0f;
+        foreach (var room in rooms)
+        {
+            var w = ChipWidth(room, labelFont, valueFont);
+            if (rows.Count == 0 || (rowWidth + FooterChipGapPx + w > available && rows[^1].Count > 0))
+            {
+                rows.Add([]);
+                rowWidth = 0f;
+            }
+            rowWidth += (rows[^1].Count > 0 ? FooterChipGapPx : 0f) + w;
+            rows[^1].Add(room);
+        }
+        return rows;
+    }
+
+    // Per-room tile counts (every room, each physical room on its own), for automation planning.
+    private static void DrawFooter(SKCanvas canvas, int heightPx, List<List<RoomStat>> rows)
+    {
+        if (rows.Count == 0)
+        {
+            return;
+        }
+        using var textPaint = new SKPaint { Color = HeaderTextColor, IsAntialias = true };
+        using var labelPaint = new SKPaint { Color = HeaderLabelColor, IsAntialias = true };
+        using var swatchPaint = new SKPaint { Style = SKPaintStyle.Fill, IsAntialias = true };
+        using var swatchBorder = new SKPaint { Style = SKPaintStyle.Stroke, Color = HeaderLabelColor, StrokeWidth = 1f, IsAntialias = true };
+        // Same size for code and number, no synthetic bold (it smears at this size); the two are told
+        // apart by color alone.
+        using var labelFont = new SKFont { Size = FooterFontPx };
+        using var valueFont = new SKFont { Size = FooterFontPx };
+
+        var top = heightPx - (rows.Count * FooterRowPx) - (FooterPadPx / 2f);
+        for (var r = 0; r < rows.Count; r++)
+        {
+            var centerY = top + (r * FooterRowPx) + (FooterRowPx / 2f);
+            var x = MapMarginPx;
+            foreach (var room in rows[r])
+            {
+                var swatch = SKRect.Create(x, centerY - (FooterSwatchPx / 2f), FooterSwatchPx, FooterSwatchPx);
+                swatchPaint.Color = room.Color;
+                canvas.DrawRoundRect(swatch, 3f, 3f, swatchPaint);
+                canvas.DrawRoundRect(swatch, 3f, 3f, swatchBorder);
+                x += FooterSwatchPx + FooterSwatchGapPx;
+                canvas.DrawText(room.Code, x, centerY + (labelFont.Size * 0.35f), SKTextAlign.Left, labelFont, labelPaint);
+                x += labelFont.MeasureText(room.Code) + FooterLabelGapPx;
+                var value = room.Tiles.ToString();
+                canvas.DrawText(value, x, centerY + (valueFont.Size * 0.35f), SKTextAlign.Left, valueFont, textPaint);
+                x += valueFont.MeasureText(value) + FooterChipGapPx;
+            }
+        }
     }
 
     // A player override wins if present for `key`; otherwise the caller's normal default.
