@@ -423,24 +423,23 @@ public static class CardExtractor
             ignoreFilterByHasMain,
         };
 
-        // PlateUp 1.6 RUNTIME ORDER (ground truth, GTL v1.14.1 sweep 2026-12-10): in every composite the
-        // Theme Cards Pack is tried directly after the Franchise pack, even though the exported 1.6
-        // assets still list it later (Default: Franchise,Normal,Theme in the asset, Franchise,Theme,
-        // Normal at runtime). The cause isn't in the decompiled game code; the order below is taken from
-        // the real per-pack call sequence, not the asset. Pre-1.6 the asset order was the real order.
+        // Sub-pack try order = the game's ASSET order (each composite's Packs list), verified against clean
+        // GTL captures (2026-12-17, GTL + its dependencies only, 9,216 card days + 2,304 heat/franchise runs).
+        // An earlier version put Theme directly after Franchise; that came from sweeps captured with other
+        // mods loaded and made Theme's shuffle consume RNG draws the real game never makes on Normal nights.
         var packs = new Dictionary<string, object>
         {
-            [defaultCompositeId.ToString()] = new { name = "Default Composite Pack", type = "composite", subPackIds = new[] { franchiseId, themeId, normalId } },
+            [defaultCompositeId.ToString()] = new { name = "Default Composite Pack", type = "composite", subPackIds = new[] { franchiseId, normalId, themeId } },
             [marchPackId.ToString()] = new { name = "March Pack", type = "composite", subPackIds = new[] { franchiseId, themeId, marchCardsId } },
-            [junePackId.ToString()] = new { name = "June Pack", type = "composite", subPackIds = new[] { franchiseId, themeId, juneCardsId } },
-            [halloweenPackId.ToString()] = new { name = "Halloween Pack", type = "composite", subPackIds = new[] { franchiseId, themeId, halloweenCardsId, normalId } },
-            [autumnPackId.ToString()] = new { name = "Autumn Pack", type = "composite", subPackIds = new[] { franchiseId, themeId, autumnDishCardsId, normalId } },
-            [januaryPackId.ToString()] = new { name = "January Pack", type = "composite", subPackIds = new[] { franchiseId, themeId, januaryCardsId } },
-            [christmasPackId.ToString()] = new { name = "Christmas Pack", type = "composite", subPackIds = new[] { christmasSpecialCardId, franchiseId, themeId, normalId } },
+            [junePackId.ToString()] = new { name = "June Pack", type = "composite", subPackIds = new[] { franchiseId, juneCardsId, themeId } },
+            [halloweenPackId.ToString()] = new { name = "Halloween Pack", type = "composite", subPackIds = new[] { franchiseId, halloweenCardsId, themeId, normalId } },
+            [autumnPackId.ToString()] = new { name = "Autumn Pack", type = "composite", subPackIds = new[] { franchiseId, autumnDishCardsId, themeId, normalId } },
+            [januaryPackId.ToString()] = new { name = "January Pack", type = "composite", subPackIds = new[] { franchiseId, januaryCardsId, themeId } },
+            [christmasPackId.ToString()] = new { name = "Christmas Pack", type = "composite", subPackIds = new[] { christmasSpecialCardId, franchiseId, normalId, themeId } },
             // Order confirmed from the asset directly (Packs list): Franchise/Normal/Theme come
             // FIRST here, February Special Card LAST - the opposite try-order from Christmas Pack,
             // where its special card is first. Don't assume symmetry between the two.
-            [februaryPackId.ToString()] = new { name = "February Pack", type = "composite", subPackIds = new[] { franchiseId, themeId, normalId, februarySpecialCardId } },
+            [februaryPackId.ToString()] = new { name = "February Pack", type = "composite", subPackIds = new[] { franchiseId, normalId, themeId, februarySpecialCardId } },
             [uptonPackId.ToString()] = new { name = "Upton Card Pack", type = "composite", subPackIds = new[] { franchiseId, uptonDay5Id, uptonSidesId, uptonMainsId } },
             [franchiseId.ToString()] = new
             {

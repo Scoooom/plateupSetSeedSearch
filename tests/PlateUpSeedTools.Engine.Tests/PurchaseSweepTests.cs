@@ -88,7 +88,7 @@ public class PurchaseSweepTests
     private const int ParcelId = -1936421857;
 
     // GTL v1.14.27 did not pin the season (the log header says "Normal" but the sim followed the player's date, 11 December = Christmas).
-    private const int GameSeason = 2;
+    private const int GameSeason = 0;
 
     /// <summary>Replays one scenario; returns the mismatch descriptions (empty = engine matched the game every night).</summary>
     private static List<string> ReplayScenario(GameDataRepository repo, Scenario sc, Func<Scenario, IEnumerable<int>>? cheatDelta = null)

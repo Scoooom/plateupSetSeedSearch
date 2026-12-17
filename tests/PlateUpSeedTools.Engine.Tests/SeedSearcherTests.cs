@@ -27,9 +27,9 @@ public class SeedSearcherTests
     // Pies is the day-3 Unlock1 for seeds "bdd", "ddb" and "ddd" (probed directly via CardDrawSimulator).
     private const int TargetCardId = -1802123036;
 
-    // Real 1.6 ground truth (CardSweep16GroundTruthTests' capture, Normal/Pies/Heat 0): seed
-    // "bdghjmqr" day 3 Unlock1Id is Meat Soup.
-    private const int GroundTruthSeedDay3CardId = -997241706;
+    // Real 1.6 ground truth (CardSweep16GroundTruthTests' clean 2026-12-17 capture, Normal/Pies/Heat 0): seed
+    // "bdghjmqr" day 3 Unlock1Id is Mushroom Pies.
+    private const int GroundTruthSeedDay3CardId = -1992316049;
     private const int TargetDay = 3;
 
     [Fact]
@@ -334,9 +334,9 @@ public class SeedSearcherTests
         const int horizon = TargetDay;
 
         // "bdghjmqr" is the ground-truth-pinned seed itself, not a member of the tiny brute-force
-        // alphabet used elsewhere in this file - real 1.6 Unlock1Id on day 3 is Meat Soup
+        // alphabet used elsewhere in this file - real 1.6 Unlock1Id on day 3 is Mushroom Pies
         // (CardSweep16GroundTruthTests' capture, Normal/Pies/Heat 0), so a flexible
-        // search for Meat Soup with a day-3 horizon must resolve to exactly day 3.
+        // search for Mushroom Pies with a day-3 horizon must resolve to exactly day 3.
         var paths = SeedSearcher.ResolveCardPaths(
             repo, new Seed("bdghjmqr"), settingPackId, setup, new Dictionary<int, TargetMatcher>(), flexibleTargets, horizon,
             tier: 0, allowRerollPerDay: false, maxPaths: 3);
@@ -516,11 +516,13 @@ public class SeedSearcherTests
     }
 
     // DishType 3 = Side (see Engine.Data.DishTypeCatalog). Over the "bd"-alphabet/length-3 space (Normal/
-    // Pies/Heat 0, PlateUp 1.6 pool - engine verified against the real game), directly probing each
-    // seed's offers via CardDrawSimulator found: only "bbd" offers a Side card on day 3 (Chips);
-    // "bbb" (Roast Parsnips d12), "bbd", "bdb" (Broccoli d9), "bdd" (Onion Rings d9) and "ddd" (Brussel
-    // Sprouts d12) each offer at least one Side card somewhere across days 0-15; none offers TWO.
+    // Pies/Heat 0, PlateUp 1.6 pool, asset-order composite packs - engine verified against the clean game
+    // capture), directly probing each seed's offers via CardDrawSimulator (always taking Unlock1) found:
+    // only "bbb" (Corn on the Cob) and "bdb" (Broccoli) offer a Side card on day 6; across days 0-15 "bbb",
+    // "bdb", "bdd" (Mashed Potato d12), "dbb" (Brussel Sprouts d12), "dbd" (Onion Rings d9) and "ddd"
+    // (Roast Potato d9) each offer at least one Side card; "bbd" and "ddb" never do.
     private const int SideDishType = 3;
+    private const int SideDay = 6;
 
     [Fact]
     public void FixedDayClassTarget_MatchesAnyCardOfThatClass()
@@ -534,12 +536,12 @@ public class SeedSearcherTests
         var totalToCheck = (long)Math.Pow(alphabet.Length, length);
 
         var request = new SeedSearchRequest(
-            settingPackId, setup, new Dictionary<int, TargetMatcher> { [TargetDay] = new TargetMatcher.AnyOfClass(SideDishType) },
+            settingPackId, setup, new Dictionary<int, TargetMatcher> { [SideDay] = new TargetMatcher.AnyOfClass(SideDishType) },
             Tier: 0, alphabet, length, totalToCheck);
 
         var actualMatches = RunSearch(repo, request);
 
-        Assert.Equal(new HashSet<string> { "bbd" }, actualMatches);
+        Assert.Equal(new HashSet<string> { "bbb", "bdb" }, actualMatches);
     }
 
     [Fact]
@@ -560,7 +562,7 @@ public class SeedSearcherTests
 
         var actualMatches = RunSearch(repo, request);
 
-        Assert.Equal(new HashSet<string> { "bbb", "bbd", "bdb", "bdd", "ddd" }, actualMatches);
+        Assert.Equal(new HashSet<string> { "bbb", "bdb", "bdd", "dbb", "dbd", "ddd" }, actualMatches);
     }
 
     // The test that actually exercises the List-not-HashSet structural fix (see
@@ -608,10 +610,9 @@ public class SeedSearcherTests
         var totalToCheck = (long)Math.Pow(alphabet.Length, length);
         const int horizon = 15;
 
-        // TargetCardId ("Vegetable Pies") on day 3 alone matches {"bdd", "ddb", "ddd"} (1.6 pool; see
+        // TargetCardId ("Vegetable Pies") on day 3 alone matches only "dbb" (1.6 pool; see
         // FindsExactlyTheSameMatchesAsAnIndependentSequentialSimulation's ComputeMatchesSequentially
-        // for the exact-card baseline); of those, only "bdd" (Onion Rings d9) and "ddd" (Brussel
-        // Sprouts d12) also obtain a Side card by day 15 ("ddb" never does, per the class-target tests).
+        // for the exact-card baseline), and "dbb" also obtains a Side card by day 15 (Brussel Sprouts d12).
         var request = new SeedSearchRequest(
             settingPackId, setup, new Dictionary<int, TargetMatcher> { [TargetDay] = new TargetMatcher.ExactCard(TargetCardId) },
             Tier: 0, alphabet, length, totalToCheck,
@@ -619,7 +620,7 @@ public class SeedSearcherTests
 
         var actualMatches = RunSearch(repo, request);
 
-        Assert.Equal(new HashSet<string> { "bdd", "ddd" }, actualMatches);
+        Assert.Equal(new HashSet<string> { "dbb" }, actualMatches);
     }
 
     [Fact]
@@ -629,17 +630,16 @@ public class SeedSearcherTests
         var settingPackId = repo.ResolveUnlockPackId("normal");
         var setup = RunSetup.Resolve(repo, PiesId, subOptionChoice: null, heatLevel: 0, startingUnlockId: null);
 
-        // "bbd" is the one seed (of the "bd"-alphabet/length-3 space) confirmed above to offer a
-        // Side card on day 3 (Mashed Potato).
-        var dayTargets = new Dictionary<int, TargetMatcher> { [TargetDay] = new TargetMatcher.AnyOfClass(SideDishType) };
+        // "bbb" offers a Side card on day 6 (Corn on the Cob), see the probe notes above.
+        var dayTargets = new Dictionary<int, TargetMatcher> { [SideDay] = new TargetMatcher.AnyOfClass(SideDishType) };
 
         var paths = SeedSearcher.ResolveCardPaths(
-            repo, new Seed("bbd"), settingPackId, setup, dayTargets, new List<TargetMatcher>(), TargetDay,
+            repo, new Seed("bbb"), settingPackId, setup, dayTargets, new List<TargetMatcher>(), SideDay,
             tier: 0, allowRerollPerDay: false, maxPaths: 3);
 
         Assert.NotEmpty(paths);
         var path = paths[0];
-        var targetEntry = Assert.Single(path, entry => entry.Day == TargetDay);
+        var targetEntry = Assert.Single(path, entry => entry.Day == SideDay);
         Assert.NotNull(targetEntry.CardId);
         Assert.Equal(SideDishType, repo.GetUnlock(targetEntry.CardId!.Value).DishType);
     }
