@@ -352,6 +352,6 @@ PUSeason.ready.then(() => {
   banner.setAttribute("role", "status");
   banner.textContent =
     `${icon} ${PUSeason.displayName(real)} event (${PUSeason.windowsText(real)}) - the shop has extra seasonal items, ` +
-    `so OT Friendly and achievement results are for this season.`;
+    `so Copy Desk Meta and achievement results are for this season.`;
   header.after(banner);
 });

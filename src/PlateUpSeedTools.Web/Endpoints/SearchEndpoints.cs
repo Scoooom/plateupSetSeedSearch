@@ -347,7 +347,7 @@ public static class SearchEndpoints
 
         if (request.DayTargets is not { Count: > 0 } && request.OtFriendly != true && request.MapSizes is not { Count: > 0 } && achievementPreset is null)
         {
-            return Results.BadRequest(new { error = "At least one card target is required (or check OT Friendly / a map size / an achievement preset)." });
+            return Results.BadRequest(new { error = "At least one card target is required (or check Copy Desk Meta / a map size / an achievement preset)." });
         }
 
         var fixedTargets = new List<(int Day, TargetMatcher Matcher)>();

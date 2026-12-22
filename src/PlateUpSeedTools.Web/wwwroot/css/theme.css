@@ -1876,6 +1876,8 @@ html[data-season="halloween"] body {
   }
 }
 
+/* Animation off: the falling snow / embers are removed rather than frozen mid-air (a still flake reads as a stray dot). */
+html[data-motion="off"] .season-fx-canvas { display: none; }
 html[data-motion="off"] .season-scene *,
 html[data-motion="off"] .season-deco span,
 html[data-motion="off"] .season-deco span::after {
