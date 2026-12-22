@@ -127,7 +127,7 @@
           <div class="advanced-fields-body">
             <p>
               The game adds the current event's appliances to the shop (Halloween: October 12th to November 17th, Christmas: December 10th to January 5th), picked from the date
-              on <em>your</em> computer. That changes the shop's random draws, so which seeds are OT Friendly - or reach an achievement appliance -
+              on <em>your</em> computer. That changes the shop's random draws, so which seeds are Copy Desk Meta - or reach an achievement appliance -
               depends on the season. It only affects those two filters; card searches and layouts don't depend on the date.
             </p>
           </div>
@@ -137,12 +137,22 @@
       <div class="field-group full-width">
         <label class="field checkbox-field">
           <input type="checkbox" id="ot-friendly" />
-          <span>OT Friendly</span>
+          <span>Copy Desk Meta</span>
         </label>
         <details class="advanced-fields">
           <summary>What does this search for?</summary>
           <div class="advanced-fields-body">
-            <p>Restricts to seeds where days 1, 2, and 4 offer Research Desks.</p>
+            <p>
+              Copy Desk Meta is a speedrun trick that uses the Research Desk (the appliance that copies blueprints) to get a second copy of a good appliance. It only works
+              if the shop offers a Research Desk on the right days. This filter keeps only seeds where it does:
+            </p>
+            <ul>
+              <li><b>Day 1:</b> a Research Desk is offered. You skip it.</li>
+              <li><b>Day 2:</b> it is offered again, and you buy it.</li>
+              <li><b>Day 3:</b> you copy the appliance you want, then throw the first desk away.</li>
+              <li><b>Day 4:</b> with no desk in your kitchen, the shop offers one again for a fresh copy.</li>
+            </ul>
+            <p>So the search requires a Research Desk in the shop on days 1, 2 and 4. Matching seeds get an <b>OT</b> badge.</p>
           </div>
         </details>
       </div>

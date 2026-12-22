@@ -220,7 +220,7 @@
     };
 
     addGroup("Seasonal theme", "decor", DECOR_CHOICES, null, "tiles");
-    addGroup("Animation", "motion", MOTION_CHOICES, "Auto follows your device\u2019s reduce-motion setting. Off keeps everything still.", "seg");
+    addGroup("Animation", "motion", MOTION_CHOICES, "Auto follows your device\u2019s reduce-motion setting. Off removes the falling snow and keeps the rest still.", "seg");
 
     const toggle = (open) => {
       panel.hidden = !open;

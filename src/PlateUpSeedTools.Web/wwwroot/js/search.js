@@ -657,7 +657,7 @@ function refreshSeasonUi() {
   if (shopFilterInUse && chosen !== real) {
     seasonWarning.textContent =
       `Heads up: this is for the ${PUSeason.displayName(chosen)} shop, but it is currently the ${PUSeason.displayName(real)} one. ` +
-      `OT Friendly / Achievement matches may be incorrect.`;
+      `Copy Desk Meta / Achievement matches may be incorrect.`;
     seasonWarning.hidden = false;
   } else {
     seasonWarning.hidden = true;
@@ -1432,7 +1432,7 @@ function renderJobStatus(job) {
       const badge = document.createElement("span");
       badge.className = "ot-badge";
       badge.textContent = "OT";
-      badge.title = "OT Friendly - Research Desk offered days 1, 2, and 4";
+      badge.title = "Copy Desk Meta - Research Desk offered days 1, 2, and 4";
       li.append(" ", badge);
     }
     if (match.mapSize) {
@@ -1751,7 +1751,7 @@ form.addEventListener("submit", async (event) => {
   const payload = buildSearchPayload();
 
   if (payload.dayTargets.length === 0 && !payload.otFriendly && payload.mapSizes.length === 0 && !payload.achievementPreset) {
-    setStatus("Add at least one day target (or check OT Friendly / a map size / an achievement preset).", true);
+    setStatus("Add at least one day target (or check Copy Desk Meta / a map size / an achievement preset).", true);
     return;
   }
 
@@ -1932,7 +1932,7 @@ function resolvePreviewEntry(seed, otFriendly) {
         const tableCount = layout.appliances.filter((a) => a.applianceId === layout.tableApplianceId).length;
         entry.statsText = `${layout.width}×${layout.height} tiles, ${tableCount} dining table(s)`;
         if (otFriendly) {
-          entry.statsText += " · OT Friendly ✓";
+          entry.statsText += " · Copy Desk Meta ✓";
         }
         // Preloaded (and retained on the entry) so the decoded PNG stays warm - a later revisit
         // sets the visible <img> src from browser + memory cache with no load flash.
