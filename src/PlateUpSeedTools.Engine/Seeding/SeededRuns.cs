@@ -30,6 +30,31 @@ public static class SeededRuns
         return cal.GetYear(utc) * 1000 + cal.GetDayOfYear(utc);
     }
 
+    private const int SpeedrunCategory = 8853129;
+
+    /// <summary>First leaderboard week starts here (SpeedrunHelpers.CurrentLeaderboardYearAndWeek: year 0, weeks since 2025-01-06 UTC).</summary>
+    public static readonly DateTime SpeedrunEpoch = new(2025, 1, 6, 0, 0, 0, DateTimeKind.Utc);
+
+    public static int SpeedrunWeek(DateTime utc) => (int)Math.Floor((utc - SpeedrunEpoch).TotalDays / 7);
+
+    /// <summary>
+    /// The game's weekly SPEEDRUN (CreateStatsRoom.CreateSpeedrunBoard): seed = Seed.Generate(year*200 + week) with year 0; the setting is
+    /// FixedRunSetting.Random() under FixedSeedContext(seed, 8853129) subcontext 0 and the dish a random speedrun dish under subcontext 1.
+    /// </summary>
+    public static SpeedrunRun? Speedrun(SeededRunData data, int week)
+    {
+        if (data.FixedRunSettings.Count == 0 || data.SpeedrunDishIds.Count == 0)
+        {
+            return null;
+        }
+
+        var seed = GenerateSeed(week);
+        var ctx = new FixedSeedContext(seed, SpeedrunCategory);
+        var settingId = data.FixedRunSettings[ctx.UseSubcontext(0).CreateRandom().Range(0, data.FixedRunSettings.Count)];
+        var dishId = data.SpeedrunDishIds[ctx.UseSubcontext(1).CreateRandom().Range(0, data.SpeedrunDishIds.Count)];
+        return new SpeedrunRun(week, seed.Value, settingId, dishId);
+    }
+
     /// <summary>Seed.Generate(int): re-seed, then 8 draws from the friendly alphabet.</summary>
     public static Seed GenerateSeed(int source)
     {
@@ -74,6 +99,9 @@ public sealed class SeededRunData
     public List<SeededRunSetting> Settings { get; init; } = [];
 
     public List<int> FixedRunSettings { get; init; } = [];
+
+    /// <summary>Dishes with IsSpeedrunDish, in GameData order (GTL "Run weekly speedrun dump").</summary>
+    public List<int> SpeedrunDishIds { get; init; } = [];
 }
 
 /// <summary>One weekly seeded run: the seed, the game setting (id + name) and its forced layout id (0 = the shared pool).</summary>
@@ -101,3 +129,6 @@ public static class WeeklyRunResolver
         return new WeeklyRun(source, seed.Value, id, setting?.Name ?? "Normal", setting?.ForceLayoutId ?? 0, 0, false);
     }
 }
+
+/// <summary>One weekly speedrun: leaderboard week, seed, setting id, dish id.</summary>
+public sealed record SpeedrunRun(int Week, string Seed, int SettingId, int DishId);

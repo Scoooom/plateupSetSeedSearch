@@ -324,12 +324,6 @@ public static class SettingExtractor
         return (id, name);
     }
 
-    /// <summary>Serializes every appliance (Id, Name) pair discovered across the whole extractor run to appliances.json.</summary>
-    public static void WriteAppliancesFile(string outputRoot)
-    {
-        var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
-        File.WriteAllText(Path.Combine(outputRoot, "appliances.json"), JsonSerializer.Serialize(KnownAppliances, jsonOptions));
-    }
 
     private static object ExtractGraph(GuidResolver resolver, string graphGuid)
     {

@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using PlateUpSeedTools.Engine.Data;
 using PlateUpSeedTools.Engine.Layouts;
+using PlateUpSeedTools.Engine.Layouts.Decorators;
 using PlateUpSeedTools.Engine.Seeding;
 using PlateUpSeedTools.Infrastructure.Cache;
 using PlateUpSeedTools.Web.Contracts;
@@ -28,13 +29,6 @@ public static partial class LayoutEndpoints
     [GeneratedRegex("^#[0-9a-fA-F]{6}$")]
     private static partial Regex HexColorPattern();
 
-    // Matches the synthesized fallback label SettingExtractor.ResolveAppliance assigns to appliance
-    // IDs with no real English display name in any locale (currently only "Item Source Reservation",
-    // id 1270423542 - a generic dish-dependent ingredient-provider slot, not a concrete appliance).
-    // Excluded from the response entirely (not just given a generic icon) - user decision: a box
-    // that can't say what it actually is adds visual noise rather than information.
-    private const string GenericProviderApplianceName = "Provider";
-
     // OG_META is the marker comment GetPreviewHtml injects <meta property="og:..."> tags at - see
     // wwwroot/preview.html's <head>.
     private const string OgMetaMarker = "<!-- OG_META -->";
@@ -50,6 +44,8 @@ public static partial class LayoutEndpoints
         app.MapGet("/api/settings", (GameDataRepository repo) => repo.ListSettings());
 
         app.MapGet("/api/layout/{setting}/{seed}", GetLayout);
+        app.MapGet("/api/layout/{setting}/{seed}/{dish}/{heat:int}", GetLayoutWithDish);
+        app.MapGet("/api/preview/dishes", (GameDataRepository repo) => PreviewDishCatalog.Build(repo));
         app.MapPost("/api/layout", (LayoutRequest request, GameDataRepository repo, ICacheStore<LayoutResponse> cache) =>
             GetLayout(request.Setting, request.Seed, repo, cache));
 
@@ -58,7 +54,12 @@ public static partial class LayoutEndpoints
         // more-specific route ("{seed}.png" has literal text after the parameter, same mechanism as
         // a typical "{id}.json"-style route) so it's matched in preference to the bare-seed route
         // below for the same URL shape, regardless of registration order.
-        app.MapGet("/preview/{setting}/{seed}.png", GetLayoutPng);
+        app.MapGet("/preview/{setting}/{seed}.png",
+            (string setting, string seed, HttpContext http, GameDataRepository repo, ICacheStore<LayoutResponse> cache, IWebHostEnvironment env) =>
+                GetLayoutPng(setting, seed, http, repo, cache, env));
+        // With a starting dish: /preview/{setting}/{seed}/{dish}/{heat} - the dish slug already names the option card (sundaes-scoops, sundaes-homemade).
+        app.MapGet("/preview/{setting}/{seed}/{dish}/{heat:int}.png", GetLayoutDishPng);
+        app.MapGet("/preview/{setting}/{seed}/{dish}/{heat:int}", GetPreviewDishHtml);
 
         // Real (non-fallback) HTML endpoint for the bare hotlink, so it can inject og:title/
         // og:description/og:image tags pointing at the .png above - Discord (and similar
@@ -66,7 +67,9 @@ public static partial class LayoutEndpoints
         // count as real copyable text, not just a bare image. Takes over from Program.cs's
         // MapFallbackToFile for this exact 2-segment shape, so it must reproduce "just serve the
         // static file" for invalid input itself.
-        app.MapGet("/preview/{setting}/{seed}", GetPreviewHtml);
+        app.MapGet("/preview/{setting}/{seed}",
+            (string setting, string seed, HttpContext http, GameDataRepository repo, ICacheStore<LayoutResponse> cache, IWebHostEnvironment env) =>
+                GetPreviewHtml(setting, seed, http, repo, cache, env));
     }
 
     private static async Task<IResult> GetLayout(
@@ -76,11 +79,23 @@ public static partial class LayoutEndpoints
         return layout is not null ? Results.Ok(layout) : Results.BadRequest(new { error });
     }
 
+    private static async Task<IResult> GetLayoutWithDish(
+        string setting, string seed, string dish, int heat, GameDataRepository repo, ICacheStore<LayoutResponse> cache)
+    {
+        var (layout, error) = await ResolveLayout(setting, seed, repo, cache, new DishSelection(dish, heat));
+        return layout is not null ? Results.Ok(layout) : Results.BadRequest(new { error });
+    }
+
+    private static Task<IResult> GetLayoutDishPng(
+        string setting, string seed, string dish, int heat, HttpContext httpContext, GameDataRepository repo,
+        ICacheStore<LayoutResponse> cache, IWebHostEnvironment env) =>
+        GetLayoutPng(setting, seed, httpContext, repo, cache, env, new DishSelection(dish, heat));
+
     private static async Task<IResult> GetLayoutPng(
         string setting, string seed, HttpContext httpContext, GameDataRepository repo,
-        ICacheStore<LayoutResponse> cache, IWebHostEnvironment env)
+        ICacheStore<LayoutResponse> cache, IWebHostEnvironment env, DishSelection? dish = null)
     {
-        var (layout, error) = await ResolveLayout(setting, seed, repo, cache);
+        var (layout, error) = await ResolveLayout(setting, seed, repo, cache, dish);
         if (layout is null)
         {
             return Results.BadRequest(new { error });
@@ -146,9 +161,14 @@ public static partial class LayoutEndpoints
         return overrides.Count > 0 ? overrides : null;
     }
 
+    private static Task<IResult> GetPreviewDishHtml(
+        string setting, string seed, string dish, int heat, HttpContext httpContext, GameDataRepository repo,
+        ICacheStore<LayoutResponse> cache, IWebHostEnvironment env) =>
+        GetPreviewHtml(setting, seed, httpContext, repo, cache, env, new DishSelection(dish, heat));
+
     private static async Task<IResult> GetPreviewHtml(
         string setting, string seed, HttpContext httpContext, GameDataRepository repo,
-        ICacheStore<LayoutResponse> cache, IWebHostEnvironment env)
+        ICacheStore<LayoutResponse> cache, IWebHostEnvironment env, DishSelection? dish = null)
     {
         var html = File.ReadAllText(Path.Combine(env.WebRootPath, "preview.html"));
 
@@ -158,17 +178,21 @@ public static partial class LayoutEndpoints
         // it: it meant the seed itself was only readable by opening the link and hand-selecting a
         // substring out of the URL. A normal rich embed costs a title bar but makes the seed, tile
         // dimensions, and table count plain copyable text in the embed itself.
-        var (layout, _) = await ResolveLayout(setting, seed, repo, cache);
+        var (layout, _) = await ResolveLayout(setting, seed, repo, cache, dish);
         if (layout is not null)
         {
             var request = httpContext.Request;
             var normalizedSeed = seed.ToLowerInvariant();
-            var imageUrl = $"{request.Scheme}://{request.Host}/preview/{Uri.EscapeDataString(setting)}/{Uri.EscapeDataString(normalizedSeed)}.png";
+            var dishPath = dish is null ? "" : $"/{Uri.EscapeDataString(dish.Slug)}/{dish.Heat}";
+            var imageUrl = $"{request.Scheme}://{request.Host}/preview/{Uri.EscapeDataString(setting)}/{Uri.EscapeDataString(normalizedSeed)}{dishPath}.png";
             var tableCount = layout.Appliances.Count(a => a.ApplianceId == layout.TableApplianceId);
 
             var title = System.Net.WebUtility.HtmlEncode($"{layout.SettingName} — PlateUp Seed Preview");
+            var dishText = layout.Dish is { } d
+                ? $" · {d.Name}{(d.Heat > 0 ? $" · heat {d.Heat}" : "")}"
+                : "";
             var description = System.Net.WebUtility.HtmlEncode(
-                $"Seed: {layout.Seed} · {layout.Width}×{layout.Height} tiles · {tableCount} dining table{(tableCount == 1 ? "" : "s")}");
+                $"Seed: {layout.Seed} · {layout.Width}×{layout.Height} tiles · {tableCount} dining table{(tableCount == 1 ? "" : "s")}{dishText}");
 
             var ogTags = $"""
                 <meta property="og:title" content="{title}" />
@@ -184,8 +208,11 @@ public static partial class LayoutEndpoints
         return Results.Content(html, "text/html");
     }
 
+    /// <summary>The starting dish (URL slug - option cards are part of the slug, e.g. sundaes-homemade) and heat level a preview was asked for.</summary>
+    internal sealed record DishSelection(string Slug, int Heat);
+
     internal static async Task<(LayoutResponse? Layout, string? Error)> ResolveLayout(
-        string setting, string seed, GameDataRepository repo, ICacheStore<LayoutResponse> cache)
+        string setting, string seed, GameDataRepository repo, ICacheStore<LayoutResponse> cache, DishSelection? dish = null)
     {
         if (!repo.ListSettings().Any(s => s.Slug == setting))
         {
@@ -209,7 +236,28 @@ public static partial class LayoutEndpoints
         // application boundary, not in the port.
         seed = seed.ToLowerInvariant();
 
-        var cacheKey = $"{setting}:{seed}";
+        PreviewDish? previewDish = null;
+        if (dish is not null)
+        {
+            if (!repo.HasStartingKitchenRecipes)
+            {
+                return (null, "Starting dishes are not available on this server.");
+            }
+
+            dish = dish with { Slug = dish.Slug.ToLowerInvariant() };
+            previewDish = PreviewDishCatalog.Build(repo).FirstOrDefault(d => d.Slug == dish.Slug);
+            if (previewDish is null)
+            {
+                return (null, $"Unknown starting dish '{dish.Slug}'.");
+            }
+
+            if (dish.Heat < 0 || dish.Heat > PreviewDishCatalog.MaxHeat)
+            {
+                return (null, $"Heat must be 0-{PreviewDishCatalog.MaxHeat}.");
+            }
+        }
+
+        var cacheKey = dish is null ? $"{setting}:{seed}" : $"{setting}:{seed}:{dish.Slug}:{dish.Heat}";
         var cached = await cache.GetAsync(cacheKey);
         if (cached is not null)
         {
@@ -223,23 +271,73 @@ public static partial class LayoutEndpoints
         var constructionSeed = LayoutSeed.ConstructionSeed(seedObj);
         var constructed = CreateLayoutHelper.ConstructLayout(graph, profile, constructionSeed);
 
-        var response = ToResponse(seedObj.Value, setting, settingData.DisplayName, layoutProfileId, constructed, repo, profile.TableApplianceId);
+        var response = ToResponse(seedObj.Value, setting, settingData.DisplayName, layoutProfileId, constructed, repo, profile.TableApplianceId, previewDish, dish);
+        if (response is null)
+        {
+            return (null, "No starting-kitchen data for that dish on this layout.");
+        }
+
         await cache.SetAsync(cacheKey, response);
         return (response, null);
     }
 
-    private static LayoutResponse ToResponse(
-        string seed, string settingSlug, string settingName, int layoutProfileId, ConstructedLayout layout, GameDataRepository repo, int tableApplianceId)
+    /// <summary>
+    /// Every placed appliance the picture needs. Hidden: logic-only appliances (catalog "invisible") and the generic
+    /// ingredient-slot placeholders (the starting dish's providers take their place once a dish is chosen). North Pole's
+    /// sheds are paired the way ChristmasPlaceSheds links them: the i-th input shed with the i-th output shed, in the
+    /// order the decorator placed them.
+    /// </summary>
+    private static List<ApplianceDto> BuildApplianceDtos(IReadOnlyList<AppliancePlacement> decorations, GameDataRepository repo)
+    {
+        var placed = decorations
+            .Select(d => (Placement: d, Entry: repo.GetApplianceCatalogEntry(d.ApplianceId)))
+            .Where(p => p.Entry is not { Invisible: true } && p.Entry?.Role != ApplianceRoles.IngredientSlot)
+            .ToList();
+
+        var pairByPlacement = new Dictionary<AppliancePlacement, int>();
+        var inputs = placed.Where(p => p.Entry?.Role == ApplianceRoles.ShedInput).Select(p => p.Placement).ToList();
+        var outputs = placed.Where(p => p.Entry?.Role == ApplianceRoles.ShedOutput).Select(p => p.Placement).ToList();
+        for (var i = 0; i < Math.Min(inputs.Count, outputs.Count); i++)
+        {
+            pairByPlacement[inputs[i]] = i;
+            pairByPlacement[outputs[i]] = i;
+        }
+
+        return placed
+            .Select(p => new ApplianceDto(
+                p.Placement.Position.X, p.Placement.Position.Y, p.Placement.ApplianceId, repo.GetApplianceName(p.Placement.ApplianceId),
+                p.Placement.RotationDegrees, p.Entry?.Role ?? ApplianceRoles.Normal, p.Entry?.IconFile,
+                pairByPlacement.TryGetValue(p.Placement, out var pair) ? pair : null))
+            .ToList();
+    }
+
+    private static LayoutResponse? ToResponse(
+        string seed, string settingSlug, string settingName, int layoutProfileId, ConstructedLayout layout, GameDataRepository repo, int tableApplianceId,
+        PreviewDish? previewDish = null, DishSelection? selection = null)
     {
         var bounds = layout.Blueprint.GetBounds();
         var tiles = layout.Blueprint.Tiles
             .Where(t => t.Value.Type != RoomType.NoRoom)
             .Select(t => new TileDto(t.Key.X, t.Key.Y, t.Value.Type.ToString(), t.Value.Id))
             .ToList();
-        var appliances = layout.Decorations
-            .Select(d => new ApplianceDto(d.Position.X, d.Position.Y, d.ApplianceId, repo.GetApplianceName(d.ApplianceId), d.RotationDegrees))
-            .Where(a => a.ApplianceName != GenericProviderApplianceName)
-            .ToList();
+        List<ApplianceDto> appliances;
+        LayoutDishDto? dishDto = null;
+        if (previewDish is not null && selection is not null)
+        {
+            var kitchen = StartingKitchenLayout.Build(repo, layout, previewDish.DishId, previewDish.Sub, selection.Heat);
+            if (kitchen is null)
+            {
+                return null;
+            }
+
+            appliances = BuildApplianceDtos(kitchen.Appliances, repo);
+            dishDto = new LayoutDishDto(previewDish.Slug, previewDish.Name, selection.Heat, StartingKitchenLayout.UsesWeakStarters(selection.Heat));
+        }
+        else
+        {
+            appliances = BuildApplianceDtos(layout.Decorations, repo);
+        }
+
         var features = layout.Blueprint.Features
             .Select(f => new FeatureDto(f.Tile1.X, f.Tile1.Y, f.Tile2.X, f.Tile2.Y, f.Type.ToString()))
             .ToList();
@@ -257,7 +355,8 @@ public static partial class LayoutEndpoints
             tiles,
             appliances,
             features,
-            tableApplianceId);
+            tableApplianceId,
+            dishDto);
     }
 
     private sealed record LayoutRequest(string Setting, string Seed);

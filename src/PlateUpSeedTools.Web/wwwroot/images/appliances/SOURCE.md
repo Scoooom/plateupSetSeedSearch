@@ -1,9 +1,10 @@
-Appliance icons in this folder are sourced from the
-[PlateUp! Planner](https://github.com/plateupplanner/plateupplanner.github.io) community project
-(`public/images/display/`), not drawn or extracted by this project. That repo has no LICENSE file;
-committing these here was a deliberate decision (not the default recommendation) made 2026-08-09 —
-see `docs/project-history.md` for context if revisiting.
+Appliance icons in this folder are the top-down appliance renders from the project owner's own
+PlateUp! 1.6.1 asset dump ("Top-Down Appliances" zip: one 1024px PNG per appliance, named
+`<Name>_<applianceId>.png`). They are cropped to the sprite and downscaled to at most 128px by
+`tools/icons/import_icons.py`, which also writes `data/settings/appliance-catalog.json`.
 
-Filenames match the appliance's resolved display name, kebab-cased (see `iconPathFor` in
-`js/app.js`) — add new icons here following that convention if a future setting introduces an
-appliance ID not already covered.
+Files are named by appliance ID (`<id>.png`), never by display name, so a renamed appliance (or a
+mod that renames them) can't break a lookup. Re-run the script after a game update with the new zip.
+
+This replaces the five icons that used to live here (sourced from the PlateUp! Planner community
+project, which has no license file).
