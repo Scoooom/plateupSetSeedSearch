@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Text.RegularExpressions;
 using PlateUpSeedTools.Web.Contracts;
 using SkiaSharp;
 
@@ -98,6 +97,12 @@ public static class LayoutImageRenderer
 
         canvas.Clear(FrameColor);
         var sizeText = $"{layout.Tiles.Max(t => t.X) - layout.Tiles.Min(t => t.X) + 1} x {layout.Tiles.Max(t => t.Y) - layout.Tiles.Min(t => t.Y) + 1}";
+        // A preview built for a starting dish says so in the header (dish, and heat when above 0), right after the map size.
+        if (layout.Dish is { } dish)
+        {
+            sizeText += $"  ·  {dish.Name}{(dish.Heat > 0 ? $"  ·  heat {dish.Heat}" : "")}";
+        }
+
         DrawFrame(canvas, widthPx, heightPx, layout.SettingName, layout.Seed, sizeText);
         DrawFooter(canvas, heightPx, footerRows);
 
@@ -501,6 +506,16 @@ public static class LayoutImageRenderer
     private static (int Ax, int Ay, int Bx, int By) EdgeKey(int x1, int y1, int x2, int y2) =>
         (x1 < x2 || (x1 == x2 && y1 < y2)) ? (x1, y1, x2, y2) : (x2, y2, x1, y1);
 
+    // Hut-pair palette: well apart from the room colors and each other, readable under a cream number badge.
+    private static readonly SKColor[] HutPairColors =
+    [
+        SKColor.Parse("#ff4fd8"), SKColor.Parse("#ffd23f"), SKColor.Parse("#a66bff"),
+        SKColor.Parse("#ff8a5c"), SKColor.Parse("#35e0d0"), SKColor.Parse("#ffffff"),
+    ];
+    private static readonly SKColor HutNoPairColor = SKColor.Parse("#b8a688");
+
+    private static SKColor PairColor(int pairIndex) => HutPairColors[pairIndex % HutPairColors.Length];
+
     private static void DrawAppliances(
         SKCanvas canvas, IReadOnlyList<ApplianceDto> appliances, Bounds bounds, string webRootPath)
     {
@@ -509,31 +524,50 @@ public static class LayoutImageRenderer
         using var textPaint = new SKPaint { Color = ApplianceTextColor, IsAntialias = true };
         using var font = new SKFont { Size = TileSizePx * 0.32f, Embolden = true };
 
+        // Grabbers sitting next to a shed get a dot in that shed pair's color.
+        var hutPairByTile = appliances
+            .Where(a => a.PairIndex is not null)
+            .ToDictionary(a => (a.X, a.Y), a => a.PairIndex!.Value);
+
         foreach (var appliance in appliances)
         {
             var (x, y) = CellOrigin(appliance.X, appliance.Y, bounds);
-            var boxRect = SKRect.Create(
-                x + ApplianceMarginPx, y + ApplianceMarginPx,
-                TileSizePx - (2 * ApplianceMarginPx), TileSizePx - (2 * ApplianceMarginPx));
-            var cx = boxRect.MidX;
-            var cy = boxRect.MidY;
+            var cx = x + (TileSizePx / 2f);
+            var cy = y + (TileSizePx / 2f);
 
-            var icon = ResolveIcon(appliance.ApplianceName, webRootPath);
+            if (appliance.Role is "shedInput" or "shedOutput")
+            {
+                DrawHut(canvas, cx, cy, appliance.PairIndex);
+                continue;
+            }
+
+            var icon = ResolveIcon(appliance.IconFile, webRootPath);
             if (icon is not null)
             {
-                // Box stays axis-aligned; only the icon rotates - mirrors app.js:265 (`img.style.transform`
-                // is set on the <img> child, never on the .appliance div itself). All 5 real icon files
-                // are 500x500 (square), same as boxRect, so `object-fit: contain` never needs letterboxing.
-                canvas.DrawRoundRect(boxRect, ApplianceRadiusPx, ApplianceRadiusPx, boxPaint);
+                // Top-down sprite: scaled to fit the tile (belts/grabbers nearly fill it, everything else keeps a
+                // thin margin), rotated clockwise by the engine's rotation about the tile center.
+                var fit = appliance.Role is "belt" or "grabber"
+                    ? TileSizePx - HairlinePx
+                    : TileSizePx - (2 * ApplianceMarginPx * 0.5f);
+                var scale = Math.Min(fit / icon.Width, fit / icon.Height);
+                var w = icon.Width * scale;
+                var h = icon.Height * scale;
                 canvas.Save();
                 canvas.RotateDegrees(appliance.RotationDegrees, cx, cy);
-                canvas.DrawBitmap(icon, boxRect, SKSamplingOptions.Default, iconPaint);
+                canvas.DrawBitmap(icon, SKRect.Create(cx - (w / 2f), cy - (h / 2f), w, h), SKSamplingOptions.Default, iconPaint);
                 canvas.Restore();
+
+                if (appliance.Role == "grabber")
+                {
+                    DrawGrabberPairDot(canvas, appliance, hutPairByTile, cx, cy);
+                }
             }
             else
             {
-                // No icon (e.g. Enchanting Desk) - box + text rotate together, mirrors app.js:268-269
-                // (`div.style.transform` set on the whole div once the <img> 404s and is removed).
+                // No usable sprite (blank top-down render or missing from the dump): box + initials, rotated together.
+                var boxRect = SKRect.Create(
+                    x + ApplianceMarginPx, y + ApplianceMarginPx,
+                    TileSizePx - (2 * ApplianceMarginPx), TileSizePx - (2 * ApplianceMarginPx));
                 canvas.Save();
                 canvas.RotateDegrees(appliance.RotationDegrees, cx, cy);
                 canvas.DrawRoundRect(boxRect, ApplianceRadiusPx, ApplianceRadiusPx, boxPaint);
@@ -542,6 +576,56 @@ public static class LayoutImageRenderer
                 canvas.Restore();
             }
         }
+    }
+
+    // A grabber's forward vector is (sin r, cos r) with +y up (engine rotation convention); the shed it feeds or is fed by
+    // is the adjacent tile in front or behind it.
+    private static void DrawGrabberPairDot(
+        SKCanvas canvas, ApplianceDto grabber, Dictionary<(int X, int Y), int> hutPairByTile, float cx, float cy)
+    {
+        var rad = grabber.RotationDegrees * MathF.PI / 180f;
+        var fx = (int)MathF.Round(MathF.Sin(rad));
+        var fy = (int)MathF.Round(MathF.Cos(rad));
+        if (!hutPairByTile.TryGetValue((grabber.X + fx, grabber.Y + fy), out var pair)
+            && !hutPairByTile.TryGetValue((grabber.X - fx, grabber.Y - fy), out pair))
+        {
+            return;
+        }
+        using var fill = new SKPaint { Color = PairColor(pair), Style = SKPaintStyle.Fill, IsAntialias = true };
+        using var edge = new SKPaint { Color = RoomLabelBorder, Style = SKPaintStyle.Stroke, StrokeWidth = TileSizePx * 0.04f, IsAntialias = true };
+        var r = TileSizePx * 0.12f;
+        canvas.DrawCircle(cx, cy, r, fill);
+        canvas.DrawCircle(cx, cy, r, edge);
+    }
+
+    // North Pole shed placeholder: the top-down render is blank, so it is drawn - a rounded tile in the pair's color with a
+    // roof outline and the pair number on a cream badge. Input and output huts of a pair look the same; the grabber arrows
+    // show which way items move.
+    private static void DrawHut(SKCanvas canvas, float cx, float cy, int? pairIndex)
+    {
+        var color = pairIndex is { } p ? PairColor(p) : HutNoPairColor;
+        var half = (TileSizePx / 2f) - (TileSizePx * 0.09f);
+        var body = new SKRect(cx - half, cy - half, cx + half, cy + half);
+        using var fill = new SKPaint { Color = color, Style = SKPaintStyle.Fill, IsAntialias = true };
+        using var line = new SKPaint { Color = RoomLabelBorder, Style = SKPaintStyle.Stroke, StrokeWidth = TileSizePx * 0.05f, IsAntialias = true };
+        canvas.DrawRoundRect(body, TileSizePx * 0.14f, TileSizePx * 0.14f, fill);
+        canvas.DrawRoundRect(body, TileSizePx * 0.14f, TileSizePx * 0.14f, line);
+        var roof = body;
+        roof.Inflate(-TileSizePx * 0.09f, -TileSizePx * 0.09f);
+        canvas.DrawRect(roof, line);
+        canvas.DrawLine(cx, roof.Top, cx, roof.Bottom, line);
+
+        if (pairIndex is not { } n)
+        {
+            return;
+        }
+        using var badge = new SKPaint { Color = RoomLabelBackground, Style = SKPaintStyle.Fill, IsAntialias = true };
+        using var text = new SKPaint { Color = RoomLabelText, IsAntialias = true };
+        using var numberFont = new SKFont { Size = TileSizePx * 0.36f, Embolden = true };
+        var label = (n + 1).ToString();
+        var halfW = Math.Max(TileSizePx * 0.14f, numberFont.MeasureText(label) / 2f) + (TileSizePx * 0.06f);
+        canvas.DrawRoundRect(new SKRect(cx - halfW, cy - (TileSizePx * 0.19f), cx + halfW, cy + (TileSizePx * 0.19f)), TileSizePx * 0.08f, TileSizePx * 0.08f, badge);
+        canvas.DrawText(label, cx, cy + (numberFont.Size * 0.35f), SKTextAlign.Center, numberFont, text);
     }
 
     private static void DrawFeatures(
@@ -589,19 +673,18 @@ public static class LayoutImageRenderer
     private static (float X, float Y) CellOrigin(int tileX, int tileY, Bounds bounds) =>
         ((tileX - bounds.MinX) * TileSizePx, (bounds.MaxY - tileY) * TileSizePx);
 
-    private static SKBitmap? ResolveIcon(string applianceName, string webRootPath)
+    private static SKBitmap? ResolveIcon(string? iconFile, string webRootPath)
     {
-        var slug = Slugify(applianceName);
-        return IconCache.GetOrAdd(slug, s =>
+        if (string.IsNullOrEmpty(iconFile))
         {
-            var path = Path.Combine(webRootPath, "images", "appliances", s + ".png");
+            return null;
+        }
+        return IconCache.GetOrAdd(iconFile, f =>
+        {
+            var path = Path.Combine(webRootPath, "images", "appliances", Path.GetFileName(f));
             return File.Exists(path) ? SKBitmap.Decode(path) : null;
         });
     }
-
-    // Port of app.js:169-177's iconPathFor slug logic.
-    private static string Slugify(string name) =>
-        Regex.Replace(name.ToLowerInvariant(), "[^a-z0-9]+", "-").Trim('-');
 
     // Port of app.js:157-162's abbreviate().
     private static string Abbreviate(string name)

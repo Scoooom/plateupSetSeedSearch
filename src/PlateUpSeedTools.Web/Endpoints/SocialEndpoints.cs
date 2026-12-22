@@ -23,6 +23,22 @@ public static class SocialEndpoints
     public static void MapSocialEndpoints(this WebApplication app)
     {
         app.MapGet(ImagePath, GetHomeCard);
+        app.MapGet("/api/seeded-runs/speedrun", (GameDataRepository repo) =>
+        {
+            var sr = CurrentSpeedrun(repo, DateTime.UtcNow);
+            return sr is null
+                ? Results.NotFound()
+                : Results.Ok(new
+                {
+                    sr.Run.Seed,
+                    Setting = sr.SettingName,
+                    Slug = sr.Slug,
+                    Dish = sr.Dish?.Name,
+                    DishSlug = sr.Dish?.Slug,
+                    sr.Run.Week,
+                    Preview = sr.Dish is { } d ? $"/preview/{sr.Slug}/{sr.Run.Seed}/{d.Slug}/0" : $"/preview/{sr.Slug}/{sr.Run.Seed}",
+                });
+        });
         app.MapGet("/api/seeded-runs/weekly", (GameDataRepository repo) =>
         {
             var (run, slug) = CurrentWeekly(repo, DateTime.UtcNow);
@@ -51,14 +67,31 @@ public static class SocialEndpoints
             }
         }
 
-        var (run, slug) = CurrentWeekly(repo, DateTime.UtcNow);
-        var (layout, _) = await LayoutEndpoints.ResolveLayout(slug, run?.Seed ?? "cuddle", repo, cache);
-        if (layout is null)
+        // The card shows the game's weekly SPEEDRUN (seed, setting, dish), drawn with that dish's starting kitchen at heat 0.
+        var speedrun = CurrentSpeedrun(repo, DateTime.UtcNow);
+        byte[] png;
+        if (speedrun is { } sr)
         {
-            return Results.NotFound();
+            var (layout, _) = await LayoutEndpoints.ResolveLayout(sr.Slug, sr.Run.Seed, repo, cache, sr.Dish is { } d ? new LayoutEndpoints.DishSelection(d.Slug, 0) : null);
+            if (layout is null)
+            {
+                return Results.NotFound();
+            }
+
+            png = SocialCardRenderer.Render(layout, env.WebRootPath, sr.SettingName + (sr.Dish is { } dd ? $" \u00b7 {dd.Name}" : ""), "This week\u2019s speedrun");
+        }
+        else
+        {
+            var (run, slug) = CurrentWeekly(repo, DateTime.UtcNow);
+            var (layout, _) = await LayoutEndpoints.ResolveLayout(slug, run?.Seed ?? "cuddle", repo, cache);
+            if (layout is null)
+            {
+                return Results.NotFound();
+            }
+
+            png = SocialCardRenderer.Render(layout, env.WebRootPath, run?.SettingName);
         }
 
-        var png = SocialCardRenderer.Render(layout, env.WebRootPath, run?.SettingName);
         lock (CardLock)
         {
             _card = (today, png);
@@ -87,5 +120,29 @@ public static class SocialEndpoints
             ? repo.ListSettings().FirstOrDefault(s => repo.GetSetting(s.Slug).ForceLayoutId == run.ForceLayoutId)?.Slug ?? "normal"
             : "normal";
         return (run, slug);
+    }
+
+    internal sealed record CurrentSpeedrunInfo(SpeedrunRun Run, string Slug, string SettingName, PreviewDish? Dish);
+
+    /// <summary>
+    /// The game's weekly speedrun (Engine.Seeding.SeededRuns.Speedrun, verified against GTL's dump): seed, setting and dish. Ice Cream/Sundaes
+    /// uses the Scoops option. Heat is assumed 0 (not captured).
+    /// </summary>
+    internal static CurrentSpeedrunInfo? CurrentSpeedrun(GameDataRepository repo, DateTime utcNow)
+    {
+        var data = repo.SeededRunData;
+        var run = SeededRuns.Speedrun(data, SeededRuns.SpeedrunWeek(utcNow));
+        if (run is null)
+        {
+            return null;
+        }
+
+        var setting = data.Settings.FirstOrDefault(s => s.Id == run.SettingId);
+        var slug = setting is { ForceLayoutId: not 0 }
+            ? repo.ListSettings().FirstOrDefault(s => repo.GetSetting(s.Slug).ForceLayoutId == setting.ForceLayoutId)?.Slug ?? "normal"
+            : "normal";
+        var dishes = PreviewDishCatalog.Build(repo).Where(d => d.DishId == run.DishId).ToList();
+        var dish = dishes.FirstOrDefault(d => d.Slug.EndsWith("-scoops")) ?? dishes.FirstOrDefault();
+        return new CurrentSpeedrunInfo(run, slug, setting?.Name ?? "Normal", dish);
     }
 }

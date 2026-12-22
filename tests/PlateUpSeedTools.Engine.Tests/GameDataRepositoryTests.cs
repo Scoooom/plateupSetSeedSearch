@@ -71,7 +71,7 @@ public class GameDataRepositoryTests
 
         Assert.Equal("Dining Table", repo.GetApplianceName(209074140));
         Assert.Equal("Counter", repo.GetApplianceName(-1248669347));
-        Assert.Equal("Provider", repo.GetApplianceName(1270423542));
+        Assert.Equal("Ingredient Slot", repo.GetApplianceName(1270423542));
     }
 
     [Fact]

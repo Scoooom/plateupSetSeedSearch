@@ -55,8 +55,6 @@ var indexJson = JsonSerializer.Serialize(
     new JsonSerializerOptions { WriteIndented = true });
 File.WriteAllText(indexPath, indexJson);
 
-SettingExtractor.WriteAppliancesFile(outputRoot);
-
 Console.WriteLine("Extracting card-draw data (Unlocks, heat ladder, pack graph)...");
 CardExtractor.ExtractUnlocks(resolver, assetsRoot, outputRoot);
 CardExtractor.ExtractHeatLevels(resolver, assetsRoot, outputRoot);
@@ -67,5 +65,5 @@ Console.WriteLine("Extracting shop/appliance purchase data...");
 ApplianceExtractor.ExtractShopAppliances(resolver, assetsRoot, outputRoot);
 
 Console.WriteLine($"Done. Wrote index with {indexEntries.Count} setting(s) to {indexPath}");
-Console.WriteLine($"Wrote {SettingExtractor.KnownAppliances.Count} known appliance(s) to {Path.Combine(outputRoot, "appliances.json")}");
+Console.WriteLine("Appliance names/icons/weak variants: run tools/icons/import_icons.py (writes data/settings/appliance-catalog.json).");
 return 0;

@@ -9,6 +9,9 @@ const legendEl = document.getElementById("legend");
 const copyLinkButton = document.getElementById("copy-link");
 const saveFavoriteButton = document.getElementById("save-favorite");
 const speedrunLinkEl = document.getElementById("speedrun-link");
+const dishSelect = document.getElementById("dish-select");
+const heatSelect = document.getElementById("heat-select");
+const dishNoteEl = document.getElementById("dish-note");
 const colorPanelRowsEl = document.getElementById("color-panel-rows");
 const colorPanelResetAllButton = document.getElementById("color-panel-reset-all");
 
@@ -410,10 +413,47 @@ function refreshCurrentLayout() {
 // whatever's currently shown (via history.replaceState) so the address bar itself is always a
 // valid hotlink, even if the user got there by typing into the form rather than following a link.
 function paramsFromPath() {
-  // location.pathname is "/preview/<setting>/<seed>" (both segments optional) when reached via a
-  // clean-URL hotlink; "/preview.html" (no extra segments) when the static file is hit directly.
+  // location.pathname is "/preview/<setting>/<seed>[/<dish>/<heat>]" (all segments optional) when reached via a clean-URL
+  // hotlink; "/preview.html" (no extra segments) when the static file is hit directly. <dish> is a slug that already names the
+  // option card where it matters (sundaes-scoops, sundaes-homemade); links without the dish segments are the plain layout.
   const segments = window.location.pathname.split("/").filter(Boolean);
-  return { setting: segments[1] ?? null, seed: segments[2] ?? null };
+  const hasDish = segments.length >= 5;
+  return {
+    setting: segments[1] ?? null,
+    seed: segments[2] ?? null,
+    dish: hasDish ? segments[3] : null,
+    heat: hasDish ? Number(segments[4]) : 0,
+  };
+}
+
+// Starting dishes ([{slug, name}]) from /api/preview/dishes; the dish and heat selectors only exist so the picture can show
+// where the dish's ingredient providers land, so they stay optional ("None").
+let previewDishes = [];
+
+async function loadDishes() {
+  try {
+    const response = await fetch("/api/preview/dishes");
+    previewDishes = response.ok ? await response.json() : [];
+  } catch {
+    previewDishes = [];
+  }
+  for (const dish of previewDishes) {
+    const option = document.createElement("option");
+    option.value = dish.slug;
+    option.textContent = dish.name;
+    dishSelect.appendChild(option);
+  }
+  for (let heat = 0; heat <= 15; heat++) {
+    const option = document.createElement("option");
+    option.value = String(heat);
+    option.textContent = heat === 0 ? "0 (no heat)" : `Heat ${heat}`;
+    heatSelect.appendChild(option);
+  }
+}
+
+// "" when no dish is chosen, otherwise "/<dish>/<heat>" - appended to the preview URL, the .png URL and the API URL.
+function dishPathSuffix() {
+  return dishSelect.value ? `/${encodeURIComponent(dishSelect.value)}/${heatSelect.value}` : "";
 }
 
 async function loadSettings() {
@@ -422,6 +462,11 @@ async function loadSettings() {
   const fromPath = paramsFromPath();
   const settingFromUrl = fromPath.setting ?? params.get("setting");
   const seedFromUrl = fromPath.seed ?? params.get("seed");
+  await loadDishes();
+  if (fromPath.dish && previewDishes.some((d) => d.slug === fromPath.dish)) {
+    dishSelect.value = fromPath.dish;
+    heatSelect.value = String(Number.isInteger(fromPath.heat) && fromPath.heat >= 0 && fromPath.heat <= 15 ? fromPath.heat : 0);
+  }
 
   populateSettingSelect(settingSelect, settings, settingFromUrl);
 
@@ -636,7 +681,7 @@ function renderLayout(layout, { colorsChanged = false } = {}) {
   // Colors reach the server via the plateup_colors cookie, so this URL is the same for every
   // palette. After a color change the browser would happily reuse the image it already has for
   // this URL, so that one case re-fetches past the cache and shows the result as a blob URL.
-  const imageUrl = `/preview/${encodeURIComponent(layout.settingSlug)}/${encodeURIComponent(layout.seed)}.png`;
+  const imageUrl = `/preview/${encodeURIComponent(layout.settingSlug)}/${encodeURIComponent(layout.seed)}${layout.dish ? `/${encodeURIComponent(layout.dish.slug)}/${layout.dish.heat}` : ""}.png`;
   // Free the previous re-fetched blob only once nothing shows it any more.
   const staleBlobUrl = refetchedImageUrl;
   refetchedImageUrl = null;
@@ -680,6 +725,17 @@ function renderLayout(layout, { colorsChanged = false } = {}) {
     day: null,
   });
 
+  if (layout.dish) {
+    const parts = [layout.dish.name];
+    parts.push(layout.dish.heat > 0 ? `heat ${layout.dish.heat} (weaker starter appliances)` : "no heat");
+    dishNoteEl.textContent =
+      `Starting kitchen for ${parts.join(", ")}: the dish's ingredient providers and appliances take the ingredient slots. ` +
+      `Anything that doesn't fit arrives as a parcel outside the front door and isn't drawn.`;
+    dishNoteEl.hidden = false;
+  } else {
+    dishNoteEl.hidden = true;
+  }
+
   const frontDoor = layout.features.find((f) => f.type === "FrontDoor");
   const frontDoorText = frontDoor ? `, front door at (${frontDoor.tile1X}, ${frontDoor.tile1Y})` : "";
 
@@ -694,7 +750,7 @@ async function previewLayout(setting, seed, updateUrl = true) {
   resultEl.hidden = true;
 
   try {
-    const response = await fetch(`/api/layout/${encodeURIComponent(setting)}/${encodeURIComponent(seed)}`);
+    const response = await fetch(`/api/layout/${encodeURIComponent(setting)}/${encodeURIComponent(seed)}${dishPathSuffix()}`);
     const body = await response.json();
     if (!response.ok) {
       setStatus(body.error ?? "Something went wrong.", true);
@@ -705,7 +761,7 @@ async function previewLayout(setting, seed, updateUrl = true) {
     renderLayout(body);
 
     if (updateUrl) {
-      const path = `/preview/${encodeURIComponent(setting)}/${encodeURIComponent(seed)}`;
+      const path = `/preview/${encodeURIComponent(setting)}/${encodeURIComponent(seed)}${dishPathSuffix()}`;
       history.replaceState(null, "", path);
     }
   } catch (err) {

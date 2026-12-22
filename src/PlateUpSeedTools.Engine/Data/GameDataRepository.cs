@@ -14,7 +14,8 @@ public sealed class GameDataRepository
 
     private readonly string _root;
     private readonly Dictionary<string, RestaurantSettingData> _settingsBySlug;
-    private readonly Dictionary<int, string> _applianceNames;
+    private readonly Dictionary<int, ApplianceCatalogEntry> _applianceCatalog;
+    private readonly Dictionary<(int Dish, int Sub, bool Weak, int Slots), StartingKitchenRecipe> _startingKitchenRecipes = [];
     private readonly Dictionary<int, UnlockData> _unlocksById;
     private readonly HeatLevelsData _heatLevels;
     private readonly Dictionary<int, UnlockPackData> _packsById;
@@ -35,8 +36,16 @@ public sealed class GameDataRepository
             e => e.Slug,
             e => JsonSerializer.Deserialize<RestaurantSettingData>(File.ReadAllText(Path.Combine(_root, e.Slug, "setting.json")), JsonOptions)!);
 
-        var appliancesPath = Path.Combine(_root, "appliances.json");
-        _applianceNames = JsonSerializer.Deserialize<Dictionary<int, string>>(File.ReadAllText(appliancesPath), JsonOptions) ?? [];
+        var catalogPath = Path.Combine(_root, "appliance-catalog.json");
+        _applianceCatalog = JsonSerializer.Deserialize<Dictionary<int, ApplianceCatalogEntry>>(File.ReadAllText(catalogPath), JsonOptions) ?? [];
+
+        // Optional like the shop data: an older data/settings without the starting-kitchen recipes still loads (the dish view is then unavailable).
+        var kitchenPath = Path.Combine(_root, "starting-kitchen.json");
+        if (File.Exists(kitchenPath))
+        {
+            var kitchen = JsonSerializer.Deserialize<StartingKitchenFile>(File.ReadAllText(kitchenPath), JsonOptions)!;
+            _startingKitchenRecipes = kitchen.Recipes.ToDictionary(r => (r.DishId, r.Sub, r.Weak, r.Slots));
+        }
 
         var cardsDir = Path.Combine(_root, "cards");
         var unlocks = JsonSerializer.Deserialize<List<UnlockData>>(File.ReadAllText(Path.Combine(cardsDir, "unlocks.json")), JsonOptions) ?? [];
@@ -81,13 +90,34 @@ public sealed class GameDataRepository
     public bool TryGetDishShopData(int dishId, out DishShopData dish) => _dishShopDataById.TryGetValue(dishId, out dish!);
 
     /// <summary>
-    /// Resolves an appliance's real display name (from data/settings/appliances.json, produced by
-    /// the DataExtractor's ResolveAppliance). Falls back to a synthesized label for any ID missing
-    /// from that file (shouldn't happen once extraction is re-run, but keeps a stale data/settings
-    /// from crashing the app rather than just showing an unlabeled appliance).
+    /// Resolves an appliance's real display name from data/settings/appliance-catalog.json. Falls back to a synthesized
+    /// label for an ID missing from the catalog, so a stale data/settings shows an unlabeled appliance instead of crashing.
     /// </summary>
     public string GetApplianceName(int applianceId) =>
-        _applianceNames.TryGetValue(applianceId, out var name) ? name : $"Appliance {applianceId}";
+        _applianceCatalog.TryGetValue(applianceId, out var entry) ? entry.Name : $"Appliance {applianceId}";
+
+    /// <summary>The catalog entry for an appliance (role, icon file, weak variant), or null for an unknown ID.</summary>
+    public bool TryGetStartingKitchenRecipe(int dishId, int sub, bool weak, int slots, out StartingKitchenRecipe recipe) =>
+        _startingKitchenRecipes.TryGetValue((dishId, sub, weak, slots), out recipe!);
+
+    public bool HasStartingKitchenRecipes => _startingKitchenRecipes.Count > 0;
+
+    /// <summary>True when the dish's two option cards lead to different starting kitchens (Sundaes); false when they are identical (Spaghetti).</summary>
+    public bool StartingKitchenOptionsDiffer(int dishId) =>
+        _startingKitchenRecipes.Where(kv => kv.Key.Dish == dishId && kv.Key.Sub == 1).Any(kv =>
+            !_startingKitchenRecipes.TryGetValue((dishId, 2, kv.Key.Weak, kv.Key.Slots), out var other)
+            || !SameKitchen(kv.Value, other));
+
+    private static bool SameKitchen(StartingKitchenRecipe a, StartingKitchenRecipe b) =>
+        a.Creates.Select(c => (c.Id, c.Slot, c.Destroyed)).SequenceEqual(b.Creates.Select(c => (c.Id, c.Slot, c.Destroyed)))
+        && a.ApplianceParcels.SequenceEqual(b.ApplianceParcels)
+        && a.IngredientParcels.Select(i => (i.Item, i.Provider)).SequenceEqual(b.IngredientParcels.Select(i => (i.Item, i.Provider)));
+
+    /// <summary>Every dish ID the starting-kitchen sweep has a recipe for (any sub-option, heat or slot count).</summary>
+    public IReadOnlySet<int> StartingKitchenDishIds => _startingKitchenRecipes.Keys.Select(k => k.Dish).ToHashSet();
+
+    public ApplianceCatalogEntry? GetApplianceCatalogEntry(int applianceId) =>
+        _applianceCatalog.TryGetValue(applianceId, out var entry) ? entry : null;
 
     public IReadOnlyList<SettingIndexEntry> ListSettings() =>
         _settingsBySlug.Values.Select(s => new SettingIndexEntry(s.Slug, s.DisplayName, s.Id)).ToList();

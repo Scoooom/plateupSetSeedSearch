@@ -49,6 +49,18 @@
         <input id="seed-input" type="text" maxlength="8" placeholder="bdghjmqr" autocomplete="off" required />
       </label>
 
+      <label class="field">
+        <span>Starting dish</span>
+        <select id="dish-select">
+          <option value="">None (empty kitchen)</option>
+        </select>
+      </label>
+
+      <label class="field">
+        <span>Heat</span>
+        <select id="heat-select"></select>
+      </label>
+
       <button type="submit">Preview</button>
     </form>
 
@@ -65,6 +77,7 @@
         </a>
       </div>
       <div id="grid" class="grid"></div>
+      <p class="legend" id="dish-note" hidden></p>
       <p class="legend" id="legend"></p>
 
       <details class="color-panel" id="color-panel">
