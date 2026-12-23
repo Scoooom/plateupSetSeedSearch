@@ -208,36 +208,22 @@ public static class SearchEndpoints
             return Results.BadRequest(new { error = ex.Message });
         }
 
-        var pinned = new List<(int Day, TargetMatcher Matcher)>();
-        var optional = new List<TargetMatcher>();
+        // Only exact cards on earlier days change the list: they are certainly owned from then on. An "Any ..." row or an "any
+        // day" row adds nothing, since the list already allows for whatever an earlier night could offer.
+        var listed = new List<(int Day, int CardId)>();
         foreach (var prior in request.PriorTargets)
         {
-            // A row with neither a card nor a class chosen yet says nothing about what will be owned.
-            if (string.IsNullOrEmpty(prior.CardName) && prior.DishType is null)
+            if (string.IsNullOrEmpty(prior.CardName) || prior.Day is not int priorDay || (request.Day is int day && priorDay >= day))
             {
                 continue;
             }
 
-            // Two fixed days only exclude each other when the prior's day isn't strictly before this row's.
-            if (prior.Day is int priorDay && request.Day is int day && priorDay >= day)
+            if (!TryResolveUnlock(repo, prior.CardName, "card", out var card, out var cardError))
             {
-                continue;
+                return Results.BadRequest(new { error = cardError });
             }
 
-            if (!TryResolveTargetMatcher(repo, prior, out var matcher, out var matcherError))
-            {
-                return Results.BadRequest(new { error = matcherError });
-            }
-
-            // A flexible prior (Day: null) could end up owned at any point, so it is never required by a given day.
-            if (prior.Day is int fixedPriorDay)
-            {
-                pinned.Add((fixedPriorDay, matcher));
-            }
-            else
-            {
-                optional.Add(matcher);
-            }
+            listed.Add((priorDay, card.Id));
         }
 
         if (!TryResolvePackId(repo, request.Setting, request.CardPack, out var settingPackId, out var packError))
@@ -248,8 +234,7 @@ public static class SearchEndpoints
         // Popup order as in CardDrawSimulator: heat bonus packs, then the setting's pack. A flexible row (Day: null) is the
         // union over every day up to the flexible horizon.
         var possibleIds = UnlockPackEvaluator.GetReachableCardIds(
-            repo, [.. setup.BonusPackIds, settingPackId], setup.BonusPackIds, setup.InitiallyOwnedIds,
-            pinned, optional, request.Day, FlexibleHorizon, request.Tier);
+            repo, [.. setup.BonusPackIds, settingPackId], setup.InitiallyOwnedIds, listed, request.Day, FlexibleHorizon, request.Tier);
 
         var names = BuildDisplayNames(repo, possibleIds.Select(repo.GetUnlock)).OrderBy(n => n).ToList();
 

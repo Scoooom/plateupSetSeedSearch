@@ -107,9 +107,8 @@ public sealed record SearchStatusResponse(
 /// <summary>
 /// "What cards could possibly be offered on day N" - powers the search UI's day-target dropdown
 /// filtering (see UnlockPackEvaluator.GetReachableCardIds). PriorTargets are the other rows with a card or a
-/// dish class chosen, for days strictly before Day (the server also re-filters by Day). A flexible
-/// PriorTargets entry (Day: null) is always included. Day itself is null when querying a flexible row's
-/// own dropdown - the server unions reachability across every day up to the flexible horizon.
+/// dish class chosen, for days strictly before Day; only exact cards with a fixed day affect the answer. Day is
+/// null when querying a flexible row's own dropdown - the server unions every day up to the flexible horizon.
 /// </summary>
 public sealed record PossibleCardsRequest(
     string Setting,

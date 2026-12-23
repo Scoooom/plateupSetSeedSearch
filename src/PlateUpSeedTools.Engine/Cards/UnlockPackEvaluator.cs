@@ -380,8 +380,12 @@ public static partial class UnlockPackEvaluator
 
     // --- FilterBasic.ShouldBlockCard ---
 
-    private static bool ShouldBlockCard(GameDataRepository repo, UnlockData candidate, HashSet<int> currentCards, UnlockRequest request, FilterData filter)
+    // <paramref name="certainCards"/> is only for the dropdown, which does not know the owned set: currentCards is then what COULD be
+    // owned (checked for what a card needs) and certainCards what surely is (checked for what rules it out). A real draw has one set.
+    private static bool ShouldBlockCard(GameDataRepository repo, UnlockData candidate, HashSet<int> currentCards, UnlockRequest request, FilterData filter, HashSet<int>? certainCards = null)
     {
+        certainCards ??= currentCards;
+
         // FilterByDish (AllowIfOnList=true): non-Dish unlocks are blocked outright, dishes only if
         // their type is listed. Order vs FilterBasic is irrelevant - the real filters are OR-ed.
         if (filter.AllowedDishTypes is { } allowedTypes
@@ -435,7 +439,7 @@ public static partial class UnlockPackEvaluator
             return true;
         }
 
-        if (!filter.IgnoreDuplicateFilter && currentCards.Contains(candidate.Id))
+        if (!filter.IgnoreDuplicateFilter && certainCards.Contains(candidate.Id))
         {
             return true;
         }
@@ -445,7 +449,7 @@ public static partial class UnlockPackEvaluator
             return true;
         }
 
-        if (!filter.IgnoreRequirements && candidate.BlockedByIds.Any(currentCards.Contains))
+        if (!filter.IgnoreRequirements && candidate.BlockedByIds.Any(certainCards.Contains))
         {
             return true;
         }
@@ -457,7 +461,7 @@ public static partial class UnlockPackEvaluator
 
         if (!filter.IgnoreBlocksOtherFood)
         {
-            foreach (var ownedId in currentCards)
+            foreach (var ownedId in certainCards)
             {
                 if (repo.TryGetUnlock(ownedId, out var owned) && owned.BlocksAllOtherFood
                     && candidate.Kind == "Dish" && !owned.AllowedFoodIds.Contains(candidate.Id))

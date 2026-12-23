@@ -458,15 +458,9 @@ function addDayTargetRow() {
   classSelect.disabled = true;
   classSelect.required = true;
   classSelect.addEventListener("blur", () => validateClassInput(classSelect));
-  // Like the card input's change handler below: a chosen class counts as owned by every later row.
   classSelect.addEventListener("change", () => {
     validateClassInput(classSelect);
     refreshBlockedByValidation();
-    if (isRowFlexible(row)) {
-      scheduleAllDayTargetRefresh();
-    } else {
-      scheduleAffectedDayTargetRefresh((getRowDay(row) ?? 0) + 1);
-    }
   });
 
   modeSelect.addEventListener("change", () => {
@@ -893,21 +887,16 @@ async function refreshDayTargetRow(row) {
   // A flexible prior is always included (it could end up owned at any point); a fixed prior is
   // only included if it's strictly before this row's own day, OR this row itself is flexible (no
   // day to be "before" - conservatively treat every fixed prior as possibly-already-owned too). A
-  // class-mode prior is sent as its dishType: the server counts it as owning a card of that class.
+  // class-mode prior is left out: the server already allows for whatever an earlier night could offer.
   const priorTargets = getAllDayTargetRows()
     .filter((other) => other !== row)
-    .map((other) => {
-      const isClass = getRowMode(other) === "class";
-      const classValue = isClass ? other.querySelector(".day-target-class").value : "";
-      return {
-        day: getEffectiveDay(other),
-        cardName: isClass ? "" : other.querySelector(".day-target-card").value,
-        dishType: classValue === "" ? null : Number(classValue),
-        isFlexible: isRowFlexible(other),
-      };
-    })
-    .filter((t) => (t.cardName || t.dishType !== null) && (t.isFlexible || (t.day !== null && (day === null || t.day < day))))
-    .map((t) => ({ day: t.day, cardName: t.cardName, dishType: t.dishType }));
+    .map((other) => ({
+      day: getEffectiveDay(other),
+      cardName: getRowMode(other) === "class" ? "" : other.querySelector(".day-target-card").value,
+      isFlexible: isRowFlexible(other),
+    }))
+    .filter((t) => t.cardName && (t.isFlexible || (t.day !== null && (day === null || t.day < day))))
+    .map((t) => ({ day: t.day, cardName: t.cardName }));
 
   const { cardNames, classes } = await fetchPossibleCardsAndClasses(day, priorTargets, getFranchiseCardNames());
 

@@ -24,7 +24,8 @@ public class ReachableCardsTests(ITestOutputHelper output)
     private static HashSet<int> Reachable(
         GameDataRepository repo, int packId, ResolvedRunSetup setup, int? day, params (int Day, TargetMatcher Matcher)[] pinned) =>
         UnlockPackEvaluator.GetReachableCardIds(
-            repo, [.. setup.BonusPackIds, packId], setup.BonusPackIds, setup.InitiallyOwnedIds, pinned, [], day, Horizon, 0);
+            repo, [.. setup.BonusPackIds, packId], setup.InitiallyOwnedIds,
+            [.. pinned.Select(p => (p.Day, ((TargetMatcher.ExactCard)p.Matcher).CardId))], day, Horizon, 0);
 
     // Nothing a real run can offer may be missing from the dropdown: random seeds, random picks.
     [Theory]
@@ -86,16 +87,6 @@ public class ReachableCardsTests(ITestOutputHelper output)
 
         Assert.Contains("Apple Pies", names);
         Assert.Contains("Tomato Soup", names);
-    }
-
-    [Fact]
-    public void AnyStarterTargetCountsAsOwningAStarter()
-    {
-        var repo = CreateRepository();
-        var (packId, setup) = Resolve(repo, "autumn-rush", 0);
-        var names = Reachable(repo, packId, setup, 6, (2, new TargetMatcher.AnyOfClass(4))).Select(id => repo.GetUnlock(id).Name).ToList();
-
-        Assert.Contains("Apple Pies", names);
     }
 
     [Fact]
