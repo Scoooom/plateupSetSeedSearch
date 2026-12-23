@@ -420,6 +420,7 @@ function addDayTargetRow() {
   const dayInput = document.createElement("input");
   dayInput.type = "number";
   dayInput.min = "0"; // 0 = the prep day before day 1 (santa-workshop's Christmas Special Card)
+  dayInput.max = "15"; // SeedSearcher.MaxTargetDay
   dayInput.step = "1";
   dayInput.placeholder = "Day";
   dayInput.className = "day-target-day";
@@ -457,9 +458,15 @@ function addDayTargetRow() {
   classSelect.disabled = true;
   classSelect.required = true;
   classSelect.addEventListener("blur", () => validateClassInput(classSelect));
+  // Like the card input's change handler below: a chosen class counts as owned by every later row.
   classSelect.addEventListener("change", () => {
     validateClassInput(classSelect);
     refreshBlockedByValidation();
+    if (isRowFlexible(row)) {
+      scheduleAllDayTargetRefresh();
+    } else {
+      scheduleAffectedDayTargetRefresh((getRowDay(row) ?? 0) + 1);
+    }
   });
 
   modeSelect.addEventListener("change", () => {
@@ -869,7 +876,7 @@ async function refreshDayTargetRow(row) {
 
   // A flexible row has no day to validate - it's always queryable once a dish is chosen.
   const day = flexible ? null : getRowDay(row);
-  if (!flexible && (day === null || day < 0)) {
+  if (!flexible && (day === null || day < 0 || day > 15)) {
     if (mode === "class") {
       setClassSelectOptions(classSelect, []);
       validateClassInput(classSelect);
@@ -886,18 +893,21 @@ async function refreshDayTargetRow(row) {
   // A flexible prior is always included (it could end up owned at any point); a fixed prior is
   // only included if it's strictly before this row's own day, OR this row itself is flexible (no
   // day to be "before" - conservatively treat every fixed prior as possibly-already-owned too). A
-  // class-mode prior contributes nothing (empty cardName here, filtered out below) - we don't know
-  // which concrete card it'll resolve to, so it can't sharpen a later row's reachability, mirroring
-  // GetPossibleCards' own PriorTargets handling server-side.
+  // class-mode prior is sent as its dishType: the server counts it as owning a card of that class.
   const priorTargets = getAllDayTargetRows()
     .filter((other) => other !== row)
-    .map((other) => ({
-      day: getEffectiveDay(other),
-      cardName: getRowMode(other) === "class" ? "" : other.querySelector(".day-target-card").value,
-      isFlexible: isRowFlexible(other),
-    }))
-    .filter((t) => t.cardName && (t.isFlexible || (t.day !== null && (day === null || t.day < day))))
-    .map((t) => ({ day: t.day, cardName: t.cardName }));
+    .map((other) => {
+      const isClass = getRowMode(other) === "class";
+      const classValue = isClass ? other.querySelector(".day-target-class").value : "";
+      return {
+        day: getEffectiveDay(other),
+        cardName: isClass ? "" : other.querySelector(".day-target-card").value,
+        dishType: classValue === "" ? null : Number(classValue),
+        isFlexible: isRowFlexible(other),
+      };
+    })
+    .filter((t) => (t.cardName || t.dishType !== null) && (t.isFlexible || (t.day !== null && (day === null || t.day < day))))
+    .map((t) => ({ day: t.day, cardName: t.cardName, dishType: t.dishType }));
 
   const { cardNames, classes } = await fetchPossibleCardsAndClasses(day, priorTargets, getFranchiseCardNames());
 
@@ -1388,7 +1398,7 @@ function renderJobStatus(job) {
 
     if (job.status === "Completed" && job.timedOut) {
       jobStatusText.textContent =
-        `Stopped after the 1-hour time limit - kept ${job.matches.length} match(es) found so far. ` +
+        `Stopped after the 2-hour time limit - kept ${job.matches.length} match(es) found so far. ` +
         "The search space wasn't fully checked; narrow it (shorter length, smaller alphabet, more " +
         "specific targets) and search again to cover the rest.";
     } else if (job.status === "Completed" && job.matchCapReached) {

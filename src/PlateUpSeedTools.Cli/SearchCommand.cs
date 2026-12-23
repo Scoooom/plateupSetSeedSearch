@@ -425,9 +425,9 @@ public static class SearchCommand
                 case "--day" when i + 1 < args.Length:
                     var raw = args[++i];
                     var parts = raw.Split('=', 2);
-                    if (parts.Length != 2 || !int.TryParse(parts[0], out var day))
+                    if (parts.Length != 2 || !int.TryParse(parts[0], out var day) || day > SeedSearcher.MaxTargetDay)
                     {
-                        Console.WriteLine($"Invalid --day value '{raw}' - expected <day>=<card name>, e.g. --day 3=\"Second Bite\"");
+                        Console.WriteLine($"Invalid --day value '{raw}' - expected <day>=<card name> (day 15 at most), e.g. --day 3=\"Second Bite\"");
                         return null;
                     }
 
@@ -436,9 +436,9 @@ public static class SearchCommand
                 case "--day-class" when i + 1 < args.Length:
                     var rawClass = args[++i];
                     var classParts = rawClass.Split('=', 2);
-                    if (classParts.Length != 2 || !int.TryParse(classParts[0], out var classDay))
+                    if (classParts.Length != 2 || !int.TryParse(classParts[0], out var classDay) || classDay > SeedSearcher.MaxTargetDay)
                     {
-                        Console.WriteLine($"Invalid --day-class value '{rawClass}' - expected <day>=<class name>, e.g. --day-class 3=Side");
+                        Console.WriteLine($"Invalid --day-class value '{rawClass}' - expected <day>=<class name> (day 15 at most), e.g. --day-class 3=Side");
                         return null;
                     }
 

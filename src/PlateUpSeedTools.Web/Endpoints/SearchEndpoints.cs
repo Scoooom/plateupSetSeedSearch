@@ -208,32 +208,36 @@ public static class SearchEndpoints
             return Results.BadRequest(new { error = ex.Message });
         }
 
-        var ownedIds = new HashSet<int>(setup.InitiallyOwnedIds);
+        var pinned = new List<(int Day, TargetMatcher Matcher)>();
+        var optional = new List<TargetMatcher>();
         foreach (var prior in request.PriorTargets)
         {
-            // A class-kind prior (CardName null, DishType set) contributes nothing here - we don't
-            // know which concrete card of that class it'll actually resolve to, so it can't sharpen
-            // a later row's Requires/BlockedBy-based reachability the way an exact-card prior can.
-            // Known, accepted limitation, not solved generically.
-            if (prior.CardName is null)
+            // A row with neither a card nor a class chosen yet says nothing about what will be owned.
+            if (string.IsNullOrEmpty(prior.CardName) && prior.DishType is null)
             {
                 continue;
             }
 
-            // A flexible prior (Day: null) could end up owned at any point, so it's always included
-            // regardless of this row's own Day - see PossibleCardsRequest's doc comment. Two fixed
-            // days only exclude each other when the prior's day isn't strictly before this row's.
+            // Two fixed days only exclude each other when the prior's day isn't strictly before this row's.
             if (prior.Day is int priorDay && request.Day is int day && priorDay >= day)
             {
                 continue;
             }
 
-            if (!TryResolveUnlock(repo, prior.CardName, "card", out var card, out var cardError))
+            if (!TryResolveTargetMatcher(repo, prior, out var matcher, out var matcherError))
             {
-                return Results.BadRequest(new { error = cardError });
+                return Results.BadRequest(new { error = matcherError });
             }
 
-            ownedIds.Add(card.Id);
+            // A flexible prior (Day: null) could end up owned at any point, so it is never required by a given day.
+            if (prior.Day is int fixedPriorDay)
+            {
+                pinned.Add((fixedPriorDay, matcher));
+            }
+            else
+            {
+                optional.Add(matcher);
+            }
         }
 
         if (!TryResolvePackId(repo, request.Setting, request.CardPack, out var settingPackId, out var packError))
@@ -241,23 +245,11 @@ public static class SearchEndpoints
             return Results.BadRequest(new { error = packError });
         }
 
-        List<int> activePackIds = [settingPackId, .. setup.BonusPackIds];
-
-        // A flexible row (Day: null) isn't scoped to one specific day - union reachability across
-        // every day up to the flexible horizon, since offer eligibility genuinely varies per day
-        // (not every pack fires every day - see UnlockPackEvaluator.GetPossibleCardIds's doc comment).
-        var possibleIds = new HashSet<int>();
-        if (request.Day is int fixedDay)
-        {
-            possibleIds = UnlockPackEvaluator.GetPossibleCardIds(repo, activePackIds, ownedIds, fixedDay, request.Tier);
-        }
-        else
-        {
-            for (var day = 0; day <= FlexibleHorizon; day++)
-            {
-                possibleIds.UnionWith(UnlockPackEvaluator.GetPossibleCardIds(repo, activePackIds, ownedIds, day, request.Tier));
-            }
-        }
+        // Popup order as in CardDrawSimulator: heat bonus packs, then the setting's pack. A flexible row (Day: null) is the
+        // union over every day up to the flexible horizon.
+        var possibleIds = UnlockPackEvaluator.GetReachableCardIds(
+            repo, [.. setup.BonusPackIds, settingPackId], setup.BonusPackIds, setup.InitiallyOwnedIds,
+            pinned, optional, request.Day, FlexibleHorizon, request.Tier);
 
         var names = BuildDisplayNames(repo, possibleIds.Select(repo.GetUnlock)).OrderBy(n => n).ToList();
 
@@ -283,6 +275,13 @@ public static class SearchEndpoints
     /// </summary>
     private static bool TryResolveTargetMatcher(GameDataRepository repo, DayTargetDto target, out TargetMatcher matcher, out string? error)
     {
+        if (target.Day > SeedSearcher.MaxTargetDay)
+        {
+            matcher = null!;
+            error = $"Day {target.Day} is too late - card targets go up to day {SeedSearcher.MaxTargetDay}.";
+            return false;
+        }
+
         if (target.DishType is int dishType)
         {
             if (!DishTypeCatalog.Names.ContainsKey(dishType))
@@ -532,7 +531,7 @@ public static class SearchEndpoints
     /// every day, not just every 3rd, so days without an explicit target still need a concrete pick
     /// or the user has no way to know what to choose there.
     /// </summary>
-    private static IResult GetSearchPath(SearchPathRequest request, GameDataRepository repo)
+    private static IResult GetSearchPath(SearchPathRequest request, GameDataRepository repo, CancellationToken cancellationToken)
     {
         if (!repo.ListSettings().Any(s => s.Slug == request.Setting))
         {
@@ -595,11 +594,17 @@ public static class SearchEndpoints
             return Results.BadRequest(new { error = splitError });
         }
 
+        if (!ShopSeasons.TryParse(request.Season, out var shopSeason))
+        {
+            return Results.BadRequest(new { error = $"Unknown season '{request.Season}' - use normal, halloween or christmas." });
+        }
+
         var maxDay = Math.Max(targetIds.Count == 0 ? 0 : targetIds.Keys.Max(), flexibleTargets.Count > 0 ? FlexibleHorizon : 0);
         var paths = SeedSearcher.ResolveCardPaths(
             repo, new Seed(request.Seed), settingPackId, setup, targetIds, flexibleTargets, maxDay, request.Tier,
             // Reroll temporarily disabled (known-buggy skipChoices mechanic) - see StartSearch.
-            false, MaxCardPaths, secondaryTargets);
+            false, MaxCardPaths, secondaryTargets,
+            request.OtFriendly == true, request.Setting, shopSeason, cancellationToken);
 
         // A night with several popups yields several entries with the same Day, in popup order - number them.
         var pathDtos = paths

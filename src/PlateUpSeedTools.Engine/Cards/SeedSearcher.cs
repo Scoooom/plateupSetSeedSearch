@@ -25,7 +25,7 @@ public sealed record SeedSearchRequest(
     // targets, or even two identical exact-card loose targets), which a HashSet<int> could never
     // represent - either it has no single id to key on (a class target), or it silently dedupes
     // two identical exact-card entries into one. Claiming consumes exactly one matching entry, not
-    // every structurally-equal one - see SeedSearcher.TryClaim.
+    // every structurally-equal one - see SeedSearcher.Backtrack.
     IReadOnlyList<TargetMatcher>? FlexibleTargets = null,
     int FlexibleHorizon = 15,
     // Restaurant-setting slug (NOT SettingPackId, the card-draw pack - can differ, see the "card
@@ -47,7 +47,7 @@ public sealed record SeedSearchRequest(
     // skip_choices = SCardActionDetails.RerollIndex + 1, and RerollIndex is a RUN-WIDE cumulative
     // counter that does NOT reset per night - a real capture with rerolls on both day 3 and day 5
     // showed day 3 at skipChoices=1 but day 5 at skipChoices=2 (not 1), because day 3's reroll usage
-    // carried forward. Walk/Backtrack both now thread a running rerollsUsedSoFar count through the
+    // carried forward. Backtrack threads a running rerollsUsedSoFar count through the
     // day-by-day simulation and use rerollsUsedSoFar+1 for each successive reroll in the same run,
     // not a hardcoded 1 - a search that only ever needs at most one reroll in the whole run is
     // unaffected, but multi-reroll runs previously silently mispredicted every reroll after the
@@ -114,10 +114,15 @@ public readonly record struct SeedEquivalents(int Count, IReadOnlyList<string> S
 /// </summary>
 public static class SeedSearcher
 {
-    // Reporting progress on every single seed would make the callback overhead dominate the hot
-    // loop - this interval keeps progress reporting cheap while still updating multiple times a
-    // second at the ~2,900 seeds/sec the CLI measured.
-    private const long ProgressReportInterval = 2_000;
+    // Progress is reported by time, not by seed count: a search for late targets can be down to a few seeds a second.
+    private const long ProgressReportMilliseconds = 1_000;
+
+    /// <summary>The latest day a card can be asked for. Every untargeted night can double the work per seed.</summary>
+    public const int MaxTargetDay = 15;
+
+    // Copy Desk Meta reads the shops up to day 4, and night 4's shop already sees that night's pick - so picks up to day 4
+    // are tried even when no card target reaches that far (see OtFriendlyChecker).
+    private const int OtFriendlyLastShopDay = 4;
 
     // Upper bound on how many equivalent seed strings we retain per match. Real collision groups are
     // tiny (a handful), but the search alphabet has a structural collision family that grows with
@@ -200,6 +205,11 @@ public static class SeedSearcher
         var maxDay = Math.Max(
             nightTargets.Count == 0 ? 0 : nightTargets.Keys.Max(),
             hasFlexibleTargets ? request.FlexibleHorizon : 0);
+        if (request.OtFriendly)
+        {
+            maxDay = Math.Max(maxDay, OtFriendlyLastShopDay);
+        }
+
         var flexibleTargets = hasFlexibleTargets ? request.FlexibleTargets! : (IReadOnlyList<TargetMatcher>)Array.Empty<TargetMatcher>();
         long checkedCount = 0;
         long matchCount = 0;
@@ -230,10 +240,14 @@ public static class SeedSearcher
             MaxDegreeOfParallelism = maxDegreeOfParallelism,
         };
 
+        var lastReport = Environment.TickCount64;
         void ReportProgress()
         {
             var count = Interlocked.Increment(ref checkedCount);
-            if (count % ProgressReportInterval == 0)
+            var now = Environment.TickCount64;
+            var last = Interlocked.Read(ref lastReport);
+            // The exchange lets exactly one thread report per interval.
+            if (now - last >= ProgressReportMilliseconds && Interlocked.CompareExchange(ref lastReport, now, last) == last)
             {
                 onProgress(count);
             }
@@ -262,7 +276,7 @@ public static class SeedSearcher
                         var (isMatch, otFriendly) = Matches(
                             repo, seed, request.SettingPackId, request.Setup, nightTargets,
                             flexibleTargets, maxDay, request.Tier, request.OtFriendly, request.SettingSlug,
-                            request.AllowRerollPerDay, request.MapSizes, request.RequiredShopApplianceIds, request.ShopSeason);
+                            request.AllowRerollPerDay, request.MapSizes, request.RequiredShopApplianceIds, request.ShopSeason, linkedCts.Token);
                         if (isMatch)
                         {
                             // Resolve a displayable seed string only now, not per-candidate. A null
@@ -302,7 +316,7 @@ public static class SeedSearcher
                         var (isMatch, otFriendly) = Matches(
                             repo, seed, request.SettingPackId, request.Setup, nightTargets,
                             flexibleTargets, maxDay, request.Tier, request.OtFriendly, request.SettingSlug,
-                            request.AllowRerollPerDay, request.MapSizes, request.RequiredShopApplianceIds, request.ShopSeason);
+                            request.AllowRerollPerDay, request.MapSizes, request.RequiredShopApplianceIds, request.ShopSeason, linkedCts.Token);
                         if (isMatch)
                         {
                             if (groups.TryAdd(seed.IntValue, new SeedGroup { Representative = seedString }))
@@ -377,7 +391,7 @@ public static class SeedSearcher
         GameDataRepository repo, Seed seed, int settingPackId, ResolvedRunSetup setup,
         IReadOnlyDictionary<int, TargetMatcher[]> dayTargets, IReadOnlyList<TargetMatcher> flexibleTargets, int maxDay, int tier,
         bool otFriendly, string? settingSlug, bool allowRerollPerDay, IReadOnlySet<Layouts.LayoutSeed.LayoutSize>? mapSizes,
-        IReadOnlySet<int>? requiredShopApplianceIds, int shopSeason)
+        IReadOnlySet<int>? requiredShopApplianceIds, int shopSeason, CancellationToken cancellationToken)
     {
         // Cheapest possible rejection - a single RNG call, no card-draw simulation at all - so this
         // runs before everything else in this method. A setting with its own ForceLayoutId never
@@ -393,78 +407,62 @@ public static class SeedSearcher
             return (false, false);
         }
 
-        // Mutated in place by Walk as flexible targets get picked up - a strict "none left" check at
-        // the end (rather than a running "found target X" flag) since order among flexible targets
-        // doesn't matter, only that all of them end up satisfied by maxDay.
-        var remainingFlexible = new List<TargetMatcher>(flexibleTargets);
-        var picks = new List<(int Day, int CardId)>();
-        foreach (var (walkDay, unmetTargets, actual, _) in Walk(repo, seed, settingPackId, setup, dayTargets, remainingFlexible, maxDay, tier, allowRerollPerDay))
-        {
-            if (unmetTargets > 0)
-            {
-                return (false, false);
-            }
-
-            foreach (var popup in CardDrawSimulator.Popups(actual))
-            {
-                if (popup.SelectedId is int pickedId)
-                {
-                    picks.Add((walkDay, pickedId));
-                }
-            }
-        }
-
-        if (remainingFlexible.Count != 0)
-        {
-            return (false, false);
-        }
-
-        // Computed for every survivor of the cheaper filters above, not just otFriendly-gated
-        // searches - cheap enough (≤3 ShopDaySimulator.SimulateDay calls) to always tag, and lets
-        // callers show an OT-Friendly indicator on every match regardless of what was searched for.
         // Night N's shop already sees the card picked on night N (verified against a real run), so the owned set on a given night is the
         // starting cards plus every pick up to and including that night. Nights past the searched range (maxDay) simply keep the last known set.
-        IReadOnlyCollection<int> OwnedOnDay(int day) => [.. setup.InitiallyOwnedIds, .. picks.Where(p => p.Day <= day).Select(p => p.CardId)];
-        var isOtFriendly = !string.IsNullOrEmpty(settingSlug) && OtFriendlyChecker.Matches(repo, seed, settingSlug!, shopSeason, ownedCardIds: setup.InitiallyOwnedIds, ownedCardsByDay: OwnedOnDay);
-        if (otFriendly && !isOtFriendly)
+        bool IsOtFriendly(IReadOnlyList<(int Day, int? CardId, bool Rerolled)> path) =>
+            !string.IsNullOrEmpty(settingSlug) && OtFriendlyChecker.Matches(
+                repo, seed, settingSlug!, shopSeason, ownedCardIds: setup.InitiallyOwnedIds,
+                ownedCardsByDay: day => [.. setup.InitiallyOwnedIds, .. path.Where(p => p.Day <= day && p.CardId is not null).Select(p => p.CardId!.Value)]);
+
+        var paths = FindPaths(
+            repo, seed, settingPackId, setup, dayTargets, flexibleTargets, maxDay, tier, allowRerollPerDay, maxPaths: 1,
+            otFriendly ? IsOtFriendly : null, cancellationToken);
+        if (paths.Count == 0)
         {
             return (false, false);
         }
 
-        return (true, isOtFriendly);
+        // Tagged on every match, gated or not - from the same pick sequence the preview shows first.
+        return (true, otFriendly || IsOtFriendly(paths[0]));
     }
 
-    // Safety valve for ResolveCardPaths' backtracking search - bounds worst-case work (many filler
-    // days where most alternate branches dead-end before reaching a later target) so a single
-    // dialog-open can't run away. The guaranteed-valid canonical path (Unlock1Id at every filler
-    // day, matching Matches' own policy) is always explored first, so this only ever costs "fewer
-    // than maxPaths alternates found," never "no path at all."
-    private const int MaxPathSearchNodes = 20_000;
-
     /// <summary>
-    /// Finds up to <paramref name="maxPaths"/> distinct complete day-by-day card-pick sequences that
-    /// all reproduce this seed's match - not just the single filler-policy path <see cref="Matches"/>
-    /// itself used. Branches only on "filler" days (no explicit target) that offer two cards: which
-    /// one is picked doesn't matter for that day, but CAN change what's offered/eligible on LATER
-    /// days (Requires/BlockedBy - see UnlockPackEvaluator), so not every branch reaches a full valid
-    /// completion - this backtracks and discards dead branches rather than assuming both options are
-    /// always interchangeable. Depth-first, Unlock1Id tried before Unlock2Id at every branch point,
-    /// so the first result is always the same canonical path Matches confirmed the seed with; extra
-    /// results are alternate ways to reach the same targets. See SearchEndpoints' POST /api/search/path.
+    /// Finds up to <paramref name="maxPaths"/> distinct complete day-by-day card-pick sequences that reach every target. Every
+    /// offered card is tried on every night without a pinned target, depth-first, so a seed has no path only when no sequence
+    /// of picks works (there is no cap - the cost roughly doubles per untargeted two-card night). Unlock1Id is tried before
+    /// Unlock2Id (a still-wanted "any day" card first), so the first result is the one <see cref="Matches"/> found. With
+    /// <paramref name="otFriendly"/> only sequences that also satisfy Copy Desk Meta count. See SearchEndpoints' POST
+    /// /api/search/path.
     /// </summary>
     public static IReadOnlyList<IReadOnlyList<(int Day, int? CardId, bool Rerolled)>> ResolveCardPaths(
         GameDataRepository repo, Seed seed, int settingPackId, ResolvedRunSetup setup,
         IReadOnlyDictionary<int, TargetMatcher> dayTargets, IReadOnlyList<TargetMatcher> flexibleTargets, int maxDay, int tier,
         bool allowRerollPerDay, int maxPaths,
-        IReadOnlyDictionary<int, IReadOnlyList<TargetMatcher>>? secondaryDayTargets = null)
+        IReadOnlyDictionary<int, IReadOnlyList<TargetMatcher>>? secondaryDayTargets = null,
+        bool otFriendly = false, string? settingSlug = null, int shopSeason = 0, CancellationToken cancellationToken = default)
+    {
+        Func<IReadOnlyList<(int Day, int? CardId, bool Rerolled)>, bool>? accept = otFriendly
+            ? path => OtFriendlyChecker.Matches(
+                repo, seed, settingSlug!, shopSeason, ownedCardIds: setup.InitiallyOwnedIds,
+                ownedCardsByDay: day => [.. setup.InitiallyOwnedIds, .. path.Where(p => p.Day <= day && p.CardId is not null).Select(p => p.CardId!.Value)])
+            : null;
+        return FindPaths(
+            repo, seed, settingPackId, setup, BuildNightTargets(dayTargets, secondaryDayTargets), flexibleTargets,
+            otFriendly ? Math.Max(maxDay, OtFriendlyLastShopDay) : maxDay, tier,
+            allowRerollPerDay, maxPaths, accept, cancellationToken);
+    }
+
+    private static List<IReadOnlyList<(int Day, int? CardId, bool Rerolled)>> FindPaths(
+        GameDataRepository repo, Seed seed, int settingPackId, ResolvedRunSetup setup,
+        IReadOnlyDictionary<int, TargetMatcher[]> nightTargets, IReadOnlyList<TargetMatcher> flexibleTargets, int maxDay, int tier,
+        bool allowRerollPerDay, int maxPaths, Func<IReadOnlyList<(int Day, int? CardId, bool Rerolled)>, bool>? accept,
+        CancellationToken cancellationToken)
     {
         var results = new List<IReadOnlyList<(int Day, int? CardId, bool Rerolled)>>();
-        var current = new List<(int Day, int? CardId, bool Rerolled)>();
-        var nodesVisited = 0;
         Backtrack(
-            repo, seed, settingPackId, setup, BuildNightTargets(dayTargets, secondaryDayTargets), maxDay, tier, allowRerollPerDay,
+            repo, seed, settingPackId, setup, nightTargets, maxDay, tier, allowRerollPerDay,
             day: 0, packCursor: 0, pending: null, ownedIds: new HashSet<int>(setup.InitiallyOwnedIds), remainingFlexible: new List<TargetMatcher>(flexibleTargets),
-            rerollsUsedSoFar: 0, current, results, maxPaths, ref nodesVisited);
+            rerollsUsedSoFar: 0, new List<(int Day, int? CardId, bool Rerolled)>(), results, maxPaths, accept, cancellationToken);
         return results;
     }
 
@@ -477,9 +475,10 @@ public static class SeedSearcher
         List<TargetMatcher>? pending,
         HashSet<int> ownedIds, List<TargetMatcher> remainingFlexible, int rerollsUsedSoFar,
         List<(int Day, int? CardId, bool Rerolled)> current, List<IReadOnlyList<(int Day, int? CardId, bool Rerolled)>> results,
-        int maxPaths, ref int nodesVisited)
+        int maxPaths, Func<IReadOnlyList<(int Day, int? CardId, bool Rerolled)>, bool>? accept, CancellationToken cancellationToken)
     {
-        if (results.Count >= maxPaths || nodesVisited >= MaxPathSearchNodes)
+        cancellationToken.ThrowIfCancellationRequested();
+        if (results.Count >= maxPaths)
         {
             return;
         }
@@ -490,7 +489,7 @@ public static class SeedSearcher
             // actually picked up somewhere along the way, not just "we reached the horizon" - a
             // trace that never offered one of them is a dead end for this purpose, same as any
             // other branch that fails to reproduce the match.
-            if (remainingFlexible.Count == 0)
+            if (remainingFlexible.Count == 0 && (accept is null || accept(current)))
             {
                 results.Add(current.ToList());
             }
@@ -498,7 +497,6 @@ public static class SeedSearcher
             return;
         }
 
-        nodesVisited++;
         pending ??= dayTargets.TryGetValue(day, out var nightTargets) ? new List<TargetMatcher>(nightTargets) : new List<TargetMatcher>();
 
         // A fresh, single-use simulator just to read the next popup for the current branch's owned set - peeking never mutates
@@ -509,8 +507,8 @@ public static class SeedSearcher
 
         var popup = sim.PeekPopup(day, packCursor, skipChoices: 0);
         var rerolled = false;
-        // See Walk's matching comment: RerollIndex is a run-wide cumulative counter, not reset per
-        // night - rerollsUsedSoFar carries forward through the recursion so a later day's reroll
+        // RestaurantMode/Kitchen/FindBonusUnlocks.cs's skip_choices = SCardActionDetails.RerollIndex + 1 - RerollIndex is a
+        // run-wide cumulative counter, not reset per night (ground truth: rerolls on days 3 and 5 used skip_choices 1 then 2) - rerollsUsedSoFar carries forward through the recursion so a later day's reroll
         // uses the correct (possibly >1) skip_choices if an earlier day in this same branch also
         // rerolled. Only a night's FIRST popup can be rerolled.
         var nextRerollsUsedSoFar = rerollsUsedSoFar;
@@ -538,7 +536,7 @@ public static class SeedSearcher
                 current.Add((day, null, false)); // nothing at all was offered tonight
             }
 
-            Backtrack(repo, seed, settingPackId, setup, dayTargets, maxDay, tier, allowRerollPerDay, day + 1, 0, null, ownedIds, remainingFlexible, nextRerollsUsedSoFar, current, results, maxPaths, ref nodesVisited);
+            Backtrack(repo, seed, settingPackId, setup, dayTargets, maxDay, tier, allowRerollPerDay, day + 1, 0, null, ownedIds, remainingFlexible, nextRerollsUsedSoFar, current, results, maxPaths, accept, cancellationToken);
             if (packCursor == 0)
             {
                 current.RemoveAt(current.Count - 1);
@@ -570,8 +568,7 @@ public static class SeedSearcher
         else
         {
             // Prefer whichever offered option satisfies a still-remaining flexible target first
-            // (mirrors Matches'/Walk's own greedy accept-if-remaining policy, so the canonical first
-            // result stays consistent with what Matches actually confirmed) - but still explore the
+            // (so the common case is found quickly) - but still explore the
             // "leave it as filler" branch too, same as today's multi-option filler days, since a
             // flexible target left for a later day is just as valid a path as picking it now.
             candidates = OfferedIds(offered).OrderByDescending(id => remainingFlexible.Exists(m => m.Matches(repo.GetUnlock(id)))).ToList();
@@ -579,7 +576,7 @@ public static class SeedSearcher
 
         foreach (var candidate in candidates)
         {
-            if (results.Count >= maxPaths || nodesVisited >= MaxPathSearchNodes)
+            if (results.Count >= maxPaths)
             {
                 return;
             }
@@ -598,7 +595,7 @@ public static class SeedSearcher
             var nextRemainingFlexible = claimedIdx < 0
                 ? remainingFlexible
                 : remainingFlexible.Where((_, i) => i != claimedIdx).ToList();
-            Backtrack(repo, seed, settingPackId, setup, dayTargets, maxDay, tier, allowRerollPerDay, day, packIndex + 1, nextPending, nextOwned, nextRemainingFlexible, nextRerollsUsedSoFar, current, results, maxPaths, ref nodesVisited);
+            Backtrack(repo, seed, settingPackId, setup, dayTargets, maxDay, tier, allowRerollPerDay, day, packIndex + 1, nextPending, nextOwned, nextRemainingFlexible, nextRerollsUsedSoFar, current, results, maxPaths, accept, cancellationToken);
             current.RemoveAt(current.Count - 1);
         }
     }
@@ -633,22 +630,6 @@ public static class SeedSearcher
     private static bool OfferedMatches(GameDataRepository repo, int? offeredId, TargetMatcher matcher) =>
         offeredId is int id && matcher.Matches(repo.GetUnlock(id));
 
-    /// <summary>Removes exactly ONE matching entry (not every structurally-equal one) so repeats are
-    /// claimed independently - two AnyOfClass(Side) entries and a Side card correctly consumes
-    /// either one, and a mix of ExactCard/AnyOfClass entries never removes the wrong kind.</summary>
-    private static bool TryClaim(List<TargetMatcher> remaining, GameDataRepository repo, int offeredId)
-    {
-        var card = repo.GetUnlock(offeredId);
-        var idx = remaining.FindIndex(m => m.Matches(card));
-        if (idx < 0)
-        {
-            return false;
-        }
-
-        remaining.RemoveAt(idx);
-        return true;
-    }
-
     /// <summary>Whether an offer contains something still wanted - a fixed day target, or (when
     /// targetMatcher is null, i.e. a filler day) any card still in remainingFlexible.</summary>
     private static bool OfferSatisfiesWanted(GameDataRepository repo, UnlockOptions offered, TargetMatcher? targetMatcher, List<TargetMatcher> remainingFlexible)
@@ -660,109 +641,6 @@ public static class SeedSearcher
 
         return (offered.Unlock1Id is int u1 && remainingFlexible.Exists(m => m.Matches(repo.GetUnlock(u1)))) ||
                (offered.Unlock2Id is int u2 && remainingFlexible.Exists(m => m.Matches(repo.GetUnlock(u2))));
-    }
-
-    private static IEnumerable<(int Day, int UnmetTargets, CardDayResult Actual, bool Rerolled)> Walk(
-        GameDataRepository repo, Seed seed, int settingPackId, ResolvedRunSetup setup,
-        IReadOnlyDictionary<int, TargetMatcher[]> dayTargets, List<TargetMatcher> remainingFlexible, int maxDay, int tier,
-        bool allowRerollPerDay)
-    {
-        // ResolvedRunSetup.InitiallyOwnedIds gets mutated per-day by the simulator, so each candidate
-        // seed needs its own copy - dish/heat/franchise-carryover resolution itself doesn't depend on
-        // the seed.
-        var freshSetup = new ResolvedRunSetup(new HashSet<int>(setup.InitiallyOwnedIds), setup.BonusPackIds);
-        var sim = new CardDrawSimulator(repo, seed, settingPackId, freshSetup, tier);
-
-        // RestaurantMode/Kitchen/FindBonusUnlocks.cs's skip_choices = SCardActionDetails.RerollIndex + 1
-        // - RerollIndex is a RUN-WIDE cumulative counter, NOT reset per night (ground-truth-confirmed
-        // 2026-08-20: a real capture with rerolls on both day 3 and day 5 showed day 3's reroll at
-        // skipChoices=1 but day 5's at skipChoices=2, not 1 - the day-3 reroll's usage carried over,
-        // and re-passing 1 every time was a real bug, not just a naming quirk). So every reroll used
-        // on an earlier day in this same walk must bump the value used on a later day's reroll.
-        var rerollsUsedSoFar = 0;
-
-        // Day 0 is the prep day before the first real night - only relevant for packs with a
-        // Day=0 UnlockConditionOnce (currently just santa-workshop's Christmas Special Card), but
-        // harmless to always include: no other decoded condition can ever match day 0.
-        for (var day = 0; day <= maxDay; day++)
-        {
-            // This night's pinned targets (usually 0 or 1; 2+ only on a multi-popup night). Each is consumed by the first popup
-            // that offers it, so what is left after the night is the unmet count. Exact-card targets come first (see BuildNightTargets).
-            var pending = dayTargets.TryGetValue(day, out var t) ? new List<TargetMatcher>(t) : null;
-            var targetMatcher = pending is { Count: > 0 } ? pending[0] : (TargetMatcher?)null;
-
-            // Only worth probing a reroll when something is actually wanted this day - filler days
-            // with nothing left to chase don't care what's offered, so skip the extra PeekOffer cost.
-            var skipChoices = 0;
-            var rerolled = false;
-            if (allowRerollPerDay && (targetMatcher is not null || remainingFlexible.Count > 0))
-            {
-                var baseOffer = sim.PeekOffer(day, skipChoices: 0).Options;
-                if (!OfferSatisfiesWanted(repo, baseOffer, targetMatcher, remainingFlexible))
-                {
-                    var candidateSkipChoices = rerollsUsedSoFar + 1;
-                    var rerollOffer = sim.PeekOffer(day, candidateSkipChoices).Options;
-                    if (OfferSatisfiesWanted(repo, rerollOffer, targetMatcher, remainingFlexible))
-                    {
-                        skipChoices = candidateSkipChoices;
-                        rerolled = true;
-                        rerollsUsedSoFar++;
-                    }
-                }
-            }
-
-            // Two or more pinned targets on one night: which popup answers which is a small assignment problem (a popup may offer
-            // both), and a pick changes what later popups offer, so search the night's picks instead of going greedy.
-            var plan = pending is { Count: > 1 } ? PlanNight(repo, seed, settingPackId, sim.OwnedSnapshot(), setup.BonusPackIds, tier, day, pending) : null;
-
-            var result = sim.SimulateNight(day, (popupIndex, offered) =>
-            {
-                if (pending is { Count: > 0 })
-                {
-                    int? planned = plan is not null && popupIndex < plan.Count ? plan[popupIndex] : null;
-                    if (planned is int plannedId)
-                    {
-                        ConsumePending(repo, pending, plannedId);
-                        return plannedId;
-                    }
-
-                    var i1 = pending.FindIndex(m => OfferedMatches(repo, offered.Unlock1Id, m));
-                    if (i1 >= 0)
-                    {
-                        pending.RemoveAt(i1);
-                        return offered.Unlock1Id;
-                    }
-
-                    var i2 = pending.FindIndex(m => OfferedMatches(repo, offered.Unlock2Id, m));
-                    if (i2 >= 0)
-                    {
-                        pending.RemoveAt(i2);
-                        return offered.Unlock2Id;
-                    }
-
-                    // Nothing pinned is offered in THIS popup. On a single-popup night that already decides the seed (the
-                    // target stays unmet); with more popups it may still be met by a later one - keep Unlock1 as filler.
-                    return offered.Unlock1Id;
-                }
-
-                // No fixed target this night - greedily accept whichever offered slot still needs
-                // picking up (Unlock1Id preferred, matching the existing filler convention below),
-                // else fall back to the same "accept Unlock1Id as filler" policy as always.
-                if (offered.Unlock1Id is int u1 && TryClaim(remainingFlexible, repo, u1))
-                {
-                    return u1;
-                }
-
-                if (offered.Unlock2Id is int u2 && TryClaim(remainingFlexible, repo, u2))
-                {
-                    return u2;
-                }
-
-                return offered.Unlock1Id;
-            }, skipChoices);
-
-            yield return (day, pending?.Count ?? 0, result, rerolled);
-        }
     }
 
     /// <summary>
@@ -802,65 +680,6 @@ public static class SeedSearcher
         }
 
         return true;
-    }
-
-    private static void ConsumePending(GameDataRepository repo, List<TargetMatcher> pending, int pickedId)
-    {
-        var card = repo.GetUnlock(pickedId);
-        var idx = pending.FindIndex(m => m.Matches(card));
-        if (idx >= 0)
-        {
-            pending.RemoveAt(idx);
-        }
-    }
-
-    /// <summary>
-    /// Finds picks (one per popup, in popup order) that satisfy every pinned target on one night, exploring which offered card
-    /// each popup spends its pick on (each pick feeds the next popup's owned set). Null when no assignment works.
-    /// </summary>
-    private static List<int>? PlanNight(
-        GameDataRepository repo, Seed seed, int settingPackId, HashSet<int> owned, List<int> bonusPackIds, int tier, int day,
-        List<TargetMatcher> pending)
-    {
-        var picks = new List<int>();
-        return PlanNightStep(repo, seed, settingPackId, owned, bonusPackIds, tier, day, 0, new List<TargetMatcher>(pending), picks) ? picks : null;
-    }
-
-    private static bool PlanNightStep(
-        GameDataRepository repo, Seed seed, int settingPackId, HashSet<int> owned, List<int> bonusPackIds, int tier, int day,
-        int packCursor, List<TargetMatcher> pending, List<int> picks)
-    {
-        var sim = new CardDrawSimulator(repo, seed, settingPackId, new ResolvedRunSetup(new HashSet<int>(owned), bonusPackIds), tier);
-        var popup = sim.PeekPopup(day, packCursor);
-        if (popup is null)
-        {
-            return pending.Count == 0;
-        }
-
-        var (offered, _, packIndex) = popup.Value;
-        var matching = new List<int>();
-        foreach (var id in OfferedIds(offered))
-        {
-            if (pending.Exists(m => OfferedMatches(repo, id, m)))
-            {
-                matching.Add(id);
-            }
-        }
-
-        foreach (var candidate in matching.Count > 0 ? matching : OfferedIds(offered).Take(1).ToList())
-        {
-            var nextPending = new List<TargetMatcher>(pending);
-            ConsumePending(repo, nextPending, candidate);
-            picks.Add(candidate);
-            if (PlanNightStep(repo, seed, settingPackId, new HashSet<int>(owned) { candidate }, bonusPackIds, tier, day, packIndex + 1, nextPending, picks))
-            {
-                return true;
-            }
-
-            picks.RemoveAt(picks.Count - 1);
-        }
-
-        return false;
     }
 
     /// <summary>

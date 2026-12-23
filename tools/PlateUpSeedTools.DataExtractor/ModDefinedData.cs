@@ -71,11 +71,13 @@ internal static class ModDefinedData
         var packs = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
 
         // Autumn's dish set, offered every day, without the encourage-card sorter (captured: Sorters =
-        // Shuffle + Priority only, DayInterval=1).
+        // Shuffle + Priority only, DayInterval=1), plus the mod's MissingCourseFilter (from its source,
+        // v1.5.0): after day 4 a main, day 6 a starter, day 7 a dessert, if the menu has none.
         var daily = JsonNode.Parse(packs[AutumnDishCardsId.ToString()]!.ToJsonString())!.AsObject();
         daily["name"] = "Autumn Rush Daily Dishes";
         daily["condition"]!["dayInterval"] = 1;
         daily.Remove("sorterEncourageCard");
+        daily["filter"]!["requiredPhaseByDay"] = new JsonObject { ["4"] = 1, ["6"] = 0, ["7"] = 2 };
 
         packs.Remove(AutumnRushDailyDishesId.ToString());
         packs.Remove(AutumnRushPackId.ToString());

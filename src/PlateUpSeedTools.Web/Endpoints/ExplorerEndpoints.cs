@@ -133,7 +133,7 @@ public static partial class ExplorerEndpoints
         // So this must count every EARLIER rerolled day in the path, not just ask "was this day
         // rerolled" in isolation.
         var rerollsUsedSoFar = 0;
-        // Day 0 is the prep day before the first real night - see SeedSearcher's Walk for why this
+        // Day 0 is the prep day before the first real night - see SeedSearcher's Backtrack for why this
         // floor is 0 rather than 1 now (santa-workshop's Christmas Special Card fires there).
         for (var day = 0; day <= request.Day; day++)
         {

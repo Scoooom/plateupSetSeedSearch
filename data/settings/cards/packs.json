@@ -529,7 +529,12 @@
       "ignoreRequirements": false,
       "allowBaseDishes": true,
       "ignoreBlocksOtherFood": false,
-      "ignoreFilterByHasMain": false
+      "ignoreFilterByHasMain": false,
+      "requiredPhaseByDay": {
+        "4": 1,
+        "6": 0,
+        "7": 2
+      }
     }
   },
   "173815062": {
