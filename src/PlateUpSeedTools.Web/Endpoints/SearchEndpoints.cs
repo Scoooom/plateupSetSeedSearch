@@ -208,22 +208,14 @@ public static class SearchEndpoints
             return Results.BadRequest(new { error = ex.Message });
         }
 
-        // Only exact cards on earlier days change the list: they are certainly owned from then on. An "Any ..." row or an "any
-        // day" row adds nothing, since the list already allows for whatever an earlier night could offer.
-        var listed = new List<(int Day, int CardId)>();
-        foreach (var prior in request.PriorTargets)
+        var rows = new List<(int? Day, TargetMatcher Matcher)>();
+        foreach (var other in request.PriorTargets)
         {
-            if (string.IsNullOrEmpty(prior.CardName) || prior.Day is not int priorDay || (request.Day is int day && priorDay >= day))
+            // A row with nothing chosen yet, or a half-typed card name, says nothing about the form so far.
+            if (TryResolveTargetMatcher(repo, other, out var matcher, out _))
             {
-                continue;
+                rows.Add((other.Day, matcher));
             }
-
-            if (!TryResolveUnlock(repo, prior.CardName, "card", out var card, out var cardError))
-            {
-                return Results.BadRequest(new { error = cardError });
-            }
-
-            listed.Add((priorDay, card.Id));
         }
 
         if (!TryResolvePackId(repo, request.Setting, request.CardPack, out var settingPackId, out var packError))
@@ -234,7 +226,7 @@ public static class SearchEndpoints
         // Popup order as in CardDrawSimulator: heat bonus packs, then the setting's pack. A flexible row (Day: null) is the
         // union over every day up to the flexible horizon.
         var possibleIds = UnlockPackEvaluator.GetReachableCardIds(
-            repo, [.. setup.BonusPackIds, settingPackId], setup.InitiallyOwnedIds, listed, request.Day, FlexibleHorizon, request.Tier);
+            repo, [.. setup.BonusPackIds, settingPackId], setup.InitiallyOwnedIds, rows, request.Day, FlexibleHorizon, request.Tier);
 
         var names = BuildDisplayNames(repo, possibleIds.Select(repo.GetUnlock)).OrderBy(n => n).ToList();
 

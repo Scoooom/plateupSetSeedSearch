@@ -461,6 +461,7 @@ function addDayTargetRow() {
   classSelect.addEventListener("change", () => {
     validateClassInput(classSelect);
     refreshBlockedByValidation();
+    scheduleAllDayTargetRefresh();
   });
 
   modeSelect.addEventListener("change", () => {
@@ -482,11 +483,7 @@ function addDayTargetRow() {
     // dropdown (a class-mode row contributes nothing there - see refreshDayTargetRow/
     // getDayTargetCardNames) - refresh this row and everything after it, same threshold policy
     // cardInput's own change handler below uses for a fixed row.
-    if (isRowFlexible(row)) {
-      scheduleAllDayTargetRefresh();
-    } else {
-      scheduleAffectedDayTargetRefresh(getRowDay(row) ?? 0);
-    }
+    scheduleAllDayTargetRefresh();
     scheduleAllFranchiseRefresh();
   });
 
@@ -505,11 +502,8 @@ function addDayTargetRow() {
   removeButton.className = "link-button";
   removeButton.textContent = "Remove";
   removeButton.addEventListener("click", () => {
-    // A flexible row being removed can't be scoped to a threshold (it isn't tied to a day), so
-    // fall back to refreshing every remaining row.
-    const refreshThreshold = isRowFlexible(row) ? 0 : (getEffectiveDay(row) ?? 1);
     row.remove();
-    scheduleAffectedDayTargetRefresh(refreshThreshold);
+    scheduleAllDayTargetRefresh();
     scheduleAllFranchiseRefresh(); // removing a picked card can free up the Theme/tier caps
   });
 
@@ -529,29 +523,15 @@ function addDayTargetRow() {
     scheduleAllFranchiseRefresh();
   });
 
-  // Editing this row's day only changes what's reachable for rows whose day is >= the smaller of
-  // the old/new day (this row included, since which OTHER rows count as "prior" for it may have
-  // changed too) - rows entirely before that threshold are unaffected.
+  // Any change to a row can change what fits in every other row.
   dayInput.addEventListener("input", () => {
-    const previousDay = dayInput.dataset.prevDay ? Number(dayInput.dataset.prevDay) : null;
-    const newDay = getRowDay(row);
-    const threshold = previousDay !== null && newDay !== null ? Math.min(previousDay, newDay) : (newDay ?? 1);
-    dayInput.dataset.prevDay = newDay === null ? "" : String(newDay);
-    scheduleAffectedDayTargetRefresh(threshold);
+    scheduleAllDayTargetRefresh();
   });
 
-  // Changing this row's card only changes what's reachable for rows with a LATER day (or every
-  // row, if this one is flexible - it could end up owned at any point) - and can change the
-  // Theme/franchise-tier caps, so franchise rows need a recheck too.
   cardInput.addEventListener("change", () => {
     validateCardInput(cardInput);
     refreshBlockedByValidation();
-    if (isRowFlexible(row)) {
-      scheduleAllDayTargetRefresh();
-    } else {
-      const day = getRowDay(row) ?? 0;
-      scheduleAffectedDayTargetRefresh(day + 1);
-    }
+    scheduleAllDayTargetRefresh();
     scheduleAllFranchiseRefresh();
   });
 
@@ -579,13 +559,13 @@ function addFranchiseCardRow() {
   removeButton.textContent = "Remove";
   removeButton.addEventListener("click", () => {
     row.remove();
-    scheduleAffectedDayTargetRefresh(1); // a franchise card is owned from day 0 - affects every row
+    scheduleAllDayTargetRefresh(); // a franchise card is owned from day 0 - affects every row
     scheduleAllFranchiseRefresh();
   });
 
   cardInput.addEventListener("change", () => {
     validateCardInput(cardInput);
-    scheduleAffectedDayTargetRefresh(1);
+    scheduleAllDayTargetRefresh();
     scheduleAllFranchiseRefresh();
   });
 
@@ -730,7 +710,7 @@ notifyOnCompletionInput?.addEventListener("change", async () => {
 
 addFranchiseCardButton.addEventListener("click", () => {
   addFranchiseCardRow();
-  scheduleAffectedDayTargetRefresh(1); // a newly-owned franchise card can affect any day's possible cards
+  scheduleAllDayTargetRefresh(); // a newly-owned franchise card can affect any day's possible cards
 });
 
 function setDayTargetsEnabled(enabled) {
@@ -755,17 +735,10 @@ function scheduleFranchiseRowRefresh(row) {
 // Only reschedules the rows actually affected (day >= threshold, or not yet given a day at all),
 // each on its own debounce timer - not a single shared timer that rebuilds every row on any edit
 // anywhere in the form.
-function scheduleAffectedDayTargetRefresh(threshold) {
-  for (const row of getAllDayTargetRows()) {
-    const day = getEffectiveDay(row);
-    if (day === null || day >= threshold) {
-      scheduleRowRefresh(row);
-    }
-  }
-}
-
 function scheduleAllDayTargetRefresh() {
-  scheduleAffectedDayTargetRefresh(1);
+  for (const row of getAllDayTargetRows()) {
+    scheduleRowRefresh(row);
+  }
 }
 
 function scheduleAllFranchiseRefresh() {
@@ -884,19 +857,22 @@ async function refreshDayTargetRow(row) {
   const state = getRowState(row);
   const myGeneration = ++state.generation;
 
-  // A flexible prior is always included (it could end up owned at any point); a fixed prior is
-  // only included if it's strictly before this row's own day, OR this row itself is flexible (no
-  // day to be "before" - conservatively treat every fixed prior as possibly-already-owned too). A
-  // class-mode prior is left out: the server already allows for whatever an earlier night could offer.
+  // EVERY other row goes along, whatever its day: the server only lists cards that fit together with the whole form
+  // (a later row can need the earlier nights for the cards it requires).
   const priorTargets = getAllDayTargetRows()
     .filter((other) => other !== row)
-    .map((other) => ({
-      day: getEffectiveDay(other),
-      cardName: getRowMode(other) === "class" ? "" : other.querySelector(".day-target-card").value,
-      isFlexible: isRowFlexible(other),
-    }))
-    .filter((t) => t.cardName && (t.isFlexible || (t.day !== null && (day === null || t.day < day))))
-    .map((t) => ({ day: t.day, cardName: t.cardName }));
+    .map((other) => {
+      const isClass = getRowMode(other) === "class";
+      const classValue = isClass ? other.querySelector(".day-target-class").value : "";
+      return {
+        day: getEffectiveDay(other),
+        cardName: isClass ? "" : other.querySelector(".day-target-card").value,
+        dishType: classValue === "" ? null : Number(classValue),
+        isFlexible: isRowFlexible(other),
+      };
+    })
+    .filter((t) => (t.cardName || t.dishType !== null) && (t.isFlexible || (t.day !== null && t.day >= 0 && t.day <= 15)))
+    .map((t) => ({ day: t.day, cardName: t.cardName, dishType: t.dishType }));
 
   const { cardNames, classes } = await fetchPossibleCardsAndClasses(day, priorTargets, getFranchiseCardNames());
 
