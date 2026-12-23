@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using PlateUpSeedTools.Engine.Cards;
 using PlateUpSeedTools.Engine.Data;
 using PlateUpSeedTools.Engine.Seeding;
@@ -22,6 +23,11 @@ public class AutumnRushTests
     private const int TurboCardId = 1958825350;
     private const int CommunityCardId = 319209671;
     private const int SpaghettiBaseId = 1764920765;
+    private const int CoffeeBaseId = 16318784;
+    private const int TomatoSoupId = -233806503;
+    private const int ThemePackId = 786043106;
+    private const int Starter = 0, Main = 1, Dessert = 2;
+    private static readonly string[] Seeds = ["cuddle", "bbbg", "vqrj", "test", "4t8gwh", "abc", "qwerty", "m4p"];
     private static readonly int[] RushCardIds = [-37551439, -53330922, 2079763934];
 
     private static GameDataRepository CreateRepository() =>
@@ -113,5 +119,155 @@ public class AutumnRushTests
                 Assert.DoesNotContain(id ?? 0, RushCardIds);
             }
         }
+    }
+
+    // --- MissingCourseFilter (mod 1.5.0): after days 4, 6 and 7 ---
+
+    [Fact]
+    public void OnlyTheDailyDishesPackHasTheCourseRule()
+    {
+        var repo = CreateRepository();
+        Assert.Equal(
+            new Dictionary<int, int> { [4] = Main, [6] = Starter, [7] = Dessert },
+            repo.GetPack(DailyDishesId).Filter!.RequiredPhaseByDay);
+        Assert.Null(repo.GetPack(AutumnDishCardsId).Filter!.RequiredPhaseByDay);
+    }
+
+    [Theory]
+    [InlineData(SpaghettiBaseId, 6, Starter)]
+    [InlineData(SpaghettiBaseId, 7, Dessert)]
+    [InlineData(CoffeeBaseId, 4, Main)]
+    public void MissingCourse_OffersTwoOfIt_IncludingRerolls(int startingDishId, int day, int phase)
+    {
+        var repo = CreateRepository();
+        foreach (var seed in Seeds)
+        {
+            var sim = SimulatorOwning(repo, seed, startingDishId);
+            foreach (var skipChoices in new[] { 0, 1 })
+            {
+                var (options, sourcePackId) = sim.PeekOffer(day, skipChoices);
+                Assert.Equal(DailyDishesId, sourcePackId);
+                Assert.NotEqual(options.Unlock1Id, options.Unlock2Id);
+                Assert.True(repo.GetUnlock(options.Unlock1Id!.Value).ProvidesPhase(phase));
+                Assert.True(repo.GetUnlock(options.Unlock2Id!.Value).ProvidesPhase(phase));
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(SpaghettiBaseId, 4)] // a main is already owned
+    [InlineData(TomatoSoupId, 6)]    // a starter was picked earlier
+    [InlineData(CoffeeBaseId, 7)]    // a dessert is already owned
+    public void CourseAlreadyOwned_OfferIsUnfiltered(int ownedDishId, int day)
+    {
+        var repo = CreateRepository();
+        var unfiltered = CreateRepositoryWithoutCourseRule();
+        foreach (var seed in Seeds)
+        {
+            int[] owned = ownedDishId == TomatoSoupId ? [SpaghettiBaseId, TomatoSoupId] : [ownedDishId];
+            Assert.Equal(
+                SimulatorOwning(unfiltered, seed, owned).PeekOffer(day),
+                SimulatorOwning(repo, seed, owned).PeekOffer(day));
+        }
+    }
+
+    [Fact]
+    public void OtherDaysAreUnchanged()
+    {
+        var repo = CreateRepository();
+        var unfiltered = CreateRepositoryWithoutCourseRule();
+        foreach (var seed in Seeds)
+        {
+            foreach (var day in new[] { 1, 2, 3, 5, 8, 9, 10, 11, 12, 13, 14, 15 })
+            {
+                foreach (var dishId in new[] { SpaghettiBaseId, CoffeeBaseId })
+                {
+                    Assert.Equal(
+                        SimulatorOwning(unfiltered, seed, dishId).PeekOffer(day),
+                        SimulatorOwning(repo, seed, dishId).PeekOffer(day));
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public void StarterTakenFromAHeatCard_LeavesDaySixUnfiltered()
+    {
+        var repo = CreateRepository();
+        var unfiltered = CreateRepositoryWithoutCourseRule();
+        var setup = RunSetup.Resolve(repo, SpaghettiBaseId, 1, 10, repo.ResolveCardScheduleStartingUnlockId(Slug));
+
+        foreach (var seed in Seeds)
+        {
+            var sim = new CardDrawSimulator(repo, new Seed(seed), AutumnRushPackId, setup);
+            var tookStarter = false;
+            foreach (var day in new[] { 1, 2 })
+            {
+                sim.SimulateNight(day, (_, offered) =>
+                {
+                    foreach (var id in new[] { offered.Unlock1Id, offered.Unlock2Id })
+                    {
+                        if (!tookStarter && id is int cid && repo.GetUnlock(cid).ProvidesPhase(Starter))
+                        {
+                            tookStarter = true;
+                            return cid;
+                        }
+                    }
+
+                    return null;
+                });
+            }
+
+            if (!tookStarter)
+            {
+                continue;
+            }
+
+            var owned = sim.OwnedSnapshot().Append(ThemeCardId(repo)).ToArray();
+            var expected = new CardDrawSimulator(unfiltered, new Seed(seed), AutumnRushPackId, new ResolvedRunSetup([.. owned], setup.BonusPackIds)).PeekOffer(6);
+            var actual = new CardDrawSimulator(repo, new Seed(seed), AutumnRushPackId, new ResolvedRunSetup([.. owned], setup.BonusPackIds)).PeekOffer(6);
+            Assert.Equal(expected, actual);
+            return;
+        }
+
+        Assert.Fail("No test seed was offered a starter by a heat card.");
+    }
+
+    [Fact]
+    public void PossibleCardsFollowTheCourseRule()
+    {
+        var repo = CreateRepository();
+
+        var withoutStarter = UnlockPackEvaluator.GetPossibleCardIds(repo, [AutumnRushPackId], [SpaghettiBaseId, ThemeCardId(repo)], 6, 0);
+        Assert.NotEmpty(withoutStarter);
+        Assert.All(withoutStarter, id => Assert.True(repo.GetUnlock(id).ProvidesPhase(Starter)));
+
+        var withStarter = UnlockPackEvaluator.GetPossibleCardIds(repo, [AutumnRushPackId], [SpaghettiBaseId, TomatoSoupId, ThemeCardId(repo)], 6, 0);
+        Assert.Contains(withStarter, id => !repo.GetUnlock(id).ProvidesPhase(Starter));
+    }
+
+    private static int ThemeCardId(GameDataRepository repo) => repo.GetPack(ThemePackId).FixedCandidateIds![0];
+
+    /// <summary>Owns the given dishes plus a theme card, so the theme pack (ahead of the daily set from day 5) stays quiet.</summary>
+    private static CardDrawSimulator SimulatorOwning(GameDataRepository repo, string seed, params int[] dishIds) =>
+        new(repo, new Seed(seed), AutumnRushPackId,
+            new ResolvedRunSetup([.. dishIds, AutumnRushCardId, ThemeCardId(repo)], []));
+
+    private static GameDataRepository CreateRepositoryWithoutCourseRule()
+    {
+        var source = Path.Combine(AppContext.BaseDirectory, "data", "settings");
+        var copy = Directory.CreateTempSubdirectory("autumn-rush-").FullName;
+        foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
+        {
+            var target = Path.Combine(copy, Path.GetRelativePath(source, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(file, target);
+        }
+
+        var packsPath = Path.Combine(copy, "cards", "packs.json");
+        var packs = JsonNode.Parse(File.ReadAllText(packsPath))!;
+        Assert.True(packs[DailyDishesId.ToString()]!["filter"]!.AsObject().Remove("requiredPhaseByDay"));
+        File.WriteAllText(packsPath, packs.ToJsonString());
+        return new GameDataRepository(copy);
     }
 }

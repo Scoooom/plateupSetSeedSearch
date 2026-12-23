@@ -27,7 +27,7 @@ namespace PlateUpSeedTools.Engine.Cards;
 /// assumption silently desynced Autumn Dish Cards' RNG stream for one real ground-truth capture, see
 /// SorterEncourageCardData's doc comment).
 /// </summary>
-public static class UnlockPackEvaluator
+public static partial class UnlockPackEvaluator
 {
     public static UnlockOptions GetOptions(GameDataRepository repo, int packId, HashSet<int> currentCards, UnlockRequest request, UnityRandom rng, int skipChoices = 0) =>
         GetOptionsWithSource(repo, packId, currentCards, request, rng, skipChoices).Options;
@@ -145,8 +145,9 @@ public static class UnlockPackEvaluator
 
         var filter = pack.Filter ?? throw new InvalidOperationException($"Modular pack '{pack.Name}' has no Filter");
         var selector = pack.Selector ?? throw new InvalidOperationException($"Modular pack '{pack.Name}' has no Selector");
+        var previewFilter = AsCumulativeCopyFilter(filter);
         var candidates = CandidateSource(repo, pack, selector)
-            .Where(c => !ShouldBlockCard(repo, c, currentCards, request, AsCumulativeCopyFilter(filter)))
+            .Where(c => !ShouldBlockCard(repo, c, currentCards, request, previewFilter))
             .ToList();
 
         // "Fires" iff the real per-night resolver's Unlock1Id would be non-null for these
@@ -187,6 +188,7 @@ public static class UnlockPackEvaluator
         IgnoreFilterByHasMain = filter.IgnoreFilterByHasMain,
         TreatSpecificFranchiseTierAsCumulativeCopy = true,
         AllowedDishTypes = filter.AllowedDishTypes,
+        RequiredPhaseByDay = filter.RequiredPhaseByDay,
     };
 
     /// <summary>
@@ -388,6 +390,15 @@ public static class UnlockPackEvaluator
             return true;
         }
 
+        // Autumn Rush's MissingCourseFilter - see FilterData.RequiredPhaseByDay.
+        if (filter.RequiredPhaseByDay is { } phaseByDay
+            && phaseByDay.TryGetValue(request.Day, out var phase)
+            && !OwnsDishProviding(repo, currentCards, phase)
+            && !(candidate.Kind == "Dish" && candidate.ProvidesPhase(phase)))
+        {
+            return true;
+        }
+
         if (!filter.IgnoreUnlockability && !candidate.IsUnlockable)
         {
             return true;
@@ -459,8 +470,7 @@ public static class UnlockPackEvaluator
         // MenuPhase: Starter=0, Main=1, Dessert=2, Side=3, Complete=4.
         if (!filter.IgnoreFilterByHasMain && candidate.Kind == "Dish" && (candidate.ProvidesPhase(0) || candidate.ProvidesPhase(3)))
         {
-            var hasMain = currentCards.Any(id => repo.TryGetUnlock(id, out var owned) && owned.Kind == "Dish" && owned.ProvidesPhase(1));
-            if (!hasMain)
+            if (!OwnsDishProviding(repo, currentCards, 1))
             {
                 return true;
             }
@@ -468,6 +478,9 @@ public static class UnlockPackEvaluator
 
         return false;
     }
+
+    private static bool OwnsDishProviding(GameDataRepository repo, HashSet<int> currentCards, int phase) =>
+        currentCards.Any(id => repo.TryGetUnlock(id, out var owned) && owned.Kind == "Dish" && owned.ProvidesPhase(phase));
 
     // --- UnlockSorterPriority.IsPriority ---
 

@@ -50,7 +50,7 @@ public sealed record SearchStartRequest(
     string? AchievementPreset = null,
     // Opts into: heartbeat-abandonment immunity (see SearchJobHeartbeatMonitor/
     // SearchJobManager.SweepAbandonedJobs), a hard wall-clock deadline instead
-    // (Search:MaxJobDurationSeconds, default 1h), an eagerly-minted ShareHash so the job has a
+    // (Search:MaxJobDurationSeconds, default 2h), an eagerly-minted ShareHash so the job has a
     // live/cached link from the moment it starts, and a Web Push notification on completion. Only
     // takes effect if the client actually attached a push subscription AND the server has
     // WebPush:* configured - see SearchJobManager.StartSearch.
@@ -106,13 +106,10 @@ public sealed record SearchStatusResponse(
 
 /// <summary>
 /// "What cards could possibly be offered on day N" - powers the search UI's day-target dropdown
-/// filtering (see UnlockPackEvaluator.GetPossibleCardIds). PriorTargets should only include entries
-/// for days strictly before Day that the user has actually picked a card for - the server also
-/// defensively re-filters by Day, but the caller is expected to have already excluded later/empty
-/// rows. A flexible PriorTargets entry (Day: null) is always included regardless of Day, since a
-/// flexible card could end up owned at any point. Day itself is null when querying a flexible row's
-/// own dropdown - the server unions reachability across every day up to the flexible horizon instead
-/// of one specific day.
+/// filtering (see UnlockPackEvaluator.GetReachableCardIds). PriorTargets are the other rows with a card or a
+/// dish class chosen, for days strictly before Day (the server also re-filters by Day). A flexible
+/// PriorTargets entry (Day: null) is always included. Day itself is null when querying a flexible row's
+/// own dropdown - the server unions reachability across every day up to the flexible horizon.
 /// </summary>
 public sealed record PossibleCardsRequest(
     string Setting,
@@ -197,7 +194,10 @@ public sealed record SearchPathRequest(
     List<DayTargetDto> DayTargets,
     string Seed,
     string? CardPack = null,
-    bool? AllowRerollPerDay = null);
+    bool? AllowRerollPerDay = null,
+    // As on SearchStartRequest: the preview must only show pick sequences that also satisfy Copy Desk Meta.
+    bool? OtFriendly = null,
+    string? Season = null);
 
 /// <summary>Popup is 0 for a night's first card, 1+ for later popups of the same night (Turbo / Upton Abbey with heat 2+).</summary>
 public sealed record CardPathEntryDto(int Day, string CardName, bool Rerolled, int Popup = 0);

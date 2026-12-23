@@ -186,4 +186,12 @@ public sealed class FilterData
     /// Optional (not `required`) so every existing packs.json Filter blob keeps deserializing.
     /// </summary>
     public List<int>? AllowedDishTypes { get; init; }
+
+    /// <summary>
+    /// Port of the Autumn Rush mod's MissingCourseFilter: day -> MenuPhase. On a listed day, if no owned
+    /// Dish provides that phase, every candidate that is not a Dish providing it is blocked. If an owned
+    /// Dish already provides it, and on unlisted days, nothing is blocked. Null (every other pack) = no
+    /// such filter.
+    /// </summary>
+    public Dictionary<int, int>? RequiredPhaseByDay { get; init; }
 }

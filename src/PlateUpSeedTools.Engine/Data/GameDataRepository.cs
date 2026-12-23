@@ -209,7 +209,10 @@ public sealed class GameDataRepository
     }
 
     /// <summary>Every Unlock-derived asset (Dish + UnlockCard), ordered by ID - matches UnlockSetAutomatic.GetCardSet's OrderBy(u => u.ID).</summary>
-    public IReadOnlyList<UnlockData> AllUnlocksOrderedById => _unlocksById.Values.OrderBy(u => u.Id).ToList();
+    // Sorted once: the card draw reads this for every pack it tries, millions of times in a search.
+    public IReadOnlyList<UnlockData> AllUnlocksOrderedById => _allUnlocksOrderedById ??= _unlocksById.Values.OrderBy(u => u.Id).ToList();
+
+    private IReadOnlyList<UnlockData>? _allUnlocksOrderedById;
 
     public UnlockData GetUnlock(int id) =>
         _unlocksById.TryGetValue(id, out var unlock) ? unlock : throw new KeyNotFoundException($"Unknown unlock ID {id}");

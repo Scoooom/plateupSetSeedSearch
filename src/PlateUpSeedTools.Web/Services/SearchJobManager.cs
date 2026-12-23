@@ -138,7 +138,7 @@ public sealed class SearchJobManager
             ?? Math.Clamp(Environment.ProcessorCount / 2, 2, 6);
         _maxDegreeOfParallelismPerJob = Math.Max(1, Environment.ProcessorCount / MaxConcurrentSearchJobs);
         _slots = new SemaphoreSlim(MaxConcurrentSearchJobs, MaxConcurrentSearchJobs);
-        MaxJobDuration = TimeSpan.FromSeconds(configuration.GetValue<int?>("Search:MaxJobDurationSeconds") ?? 3600);
+        MaxJobDuration = TimeSpan.FromSeconds(configuration.GetValue<int?>("Search:MaxJobDurationSeconds") ?? 7200);
     }
 
     public SearchJob StartSearch(SeedSearchRequest request, long matchCap, SearchStartRequest originalRequest)
@@ -355,7 +355,7 @@ public sealed class SearchJobManager
     private async Task SendCompletionPushAsync(SearchJob job, PushSubscriptionDto subscription)
     {
         var body = job.TimedOut
-            ? $"Stopped after the 1-hour time limit - {job.Matches.Count} match(es) found."
+            ? $"Stopped after the 2-hour time limit - {job.Matches.Count} match(es) found."
             : $"Done - {job.Matches.Count} match(es) found.";
 
         try

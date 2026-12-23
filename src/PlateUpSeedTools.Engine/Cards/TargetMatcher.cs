@@ -6,7 +6,7 @@ namespace PlateUpSeedTools.Engine.Cards;
 /// What a search's day-target/loose-target slot actually requires - either one exact card
 /// (<see cref="ExactCard"/>, the original and only behavior before class targets) or any card of a
 /// given <see cref="UnlockData.DishType"/> (<see cref="AnyOfClass"/>, e.g. "Any Side"). Unifying both
-/// behind one interface lets SeedSearcher's Walk/Matches/Backtrack treat every target uniformly
+/// behind one interface lets SeedSearcher's Matches/Backtrack treat every target uniformly
 /// instead of branching by kind at each call site.
 /// </summary>
 public abstract record TargetMatcher

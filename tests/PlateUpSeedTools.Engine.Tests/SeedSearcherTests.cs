@@ -2,6 +2,7 @@ using PlateUpSeedTools.Engine.Cards;
 using PlateUpSeedTools.Engine.Data;
 using PlateUpSeedTools.Engine.Layouts;
 using PlateUpSeedTools.Engine.Seeding;
+using PlateUpSeedTools.Engine.Shop;
 using Xunit;
 
 namespace PlateUpSeedTools.Engine.Tests;
@@ -541,7 +542,10 @@ public class SeedSearcherTests
 
         var actualMatches = RunSearch(repo, request);
 
-        Assert.Equal(new HashSet<string> { "bbb", "bdb" }, actualMatches);
+        var expected = MatchesByTryingEveryPick(repo, settingPackId, setup, alphabet, length, SideDay, picks =>
+            picks.Any(p => p.Day == SideDay && IsSide(repo, p.CardId)));
+        Assert.NotEmpty(expected);
+        Assert.Equal(expected, actualMatches);
     }
 
     [Fact]
@@ -562,7 +566,10 @@ public class SeedSearcherTests
 
         var actualMatches = RunSearch(repo, request);
 
-        Assert.Equal(new HashSet<string> { "bbb", "bdb", "bdd", "dbb", "dbd", "ddd" }, actualMatches);
+        var expected = MatchesByTryingEveryPick(repo, settingPackId, setup, alphabet, length, horizon, picks =>
+            picks.Any(p => IsSide(repo, p.CardId)));
+        Assert.NotEmpty(expected);
+        Assert.Equal(expected, actualMatches);
     }
 
     // The test that actually exercises the List-not-HashSet structural fix (see
@@ -584,11 +591,12 @@ public class SeedSearcherTests
         var totalToCheck = (long)Math.Pow(alphabet.Length, length);
         const int horizon = 15;
         var noDayTargets = new Dictionary<int, TargetMatcher>();
-        var oneSide = new List<TargetMatcher> { new TargetMatcher.AnyOfClass(SideDishType) };
         var twoSides = new List<TargetMatcher> { new TargetMatcher.AnyOfClass(SideDishType), new TargetMatcher.AnyOfClass(SideDishType) };
 
-        var expectedOne = ComputeFlexibleMatchesSequentially(repo, settingPackId, setup, alphabet, length, totalToCheck, noDayTargets, oneSide, horizon);
-        var expectedTwo = ComputeFlexibleMatchesSequentially(repo, settingPackId, setup, alphabet, length, totalToCheck, noDayTargets, twoSides, horizon);
+        var expectedOne = MatchesByTryingEveryPick(repo, settingPackId, setup, alphabet, length, horizon, picks =>
+            picks.Count(p => IsSide(repo, p.CardId)) >= 1);
+        var expectedTwo = MatchesByTryingEveryPick(repo, settingPackId, setup, alphabet, length, horizon, picks =>
+            picks.Count(p => IsSide(repo, p.CardId)) >= 2);
         Assert.NotEmpty(expectedTwo);
         Assert.True(expectedTwo.Count < expectedOne.Count, "two-Side requirement must be strictly narrower than one-Side");
 
@@ -948,46 +956,8 @@ public class SeedSearcherTests
         const int length = 4;
         var total = (long)Math.Pow(alphabet.Length, length);
 
-        // Independent reference: simulate nights 0-2 and pin one card per popup on night 2.
-        var expected = new HashSet<string>();
-        for (var i = 0L; i < total; i++)
-        {
-            var seedString = IndexToSeedString(i, alphabet, length);
-            var sim = new CardDrawSimulator(repo, new Seed(seedString), settingPackId, new ResolvedRunSetup(new HashSet<int>(setup.InitiallyOwnedIds), setup.BonusPackIds));
-            var ok = false;
-            var taken = new HashSet<int>();
-            for (var day = 0; day <= 2; day++)
-            {
-                var r = sim.SimulateNight(day, (_, o) =>
-                {
-                    if (day != 2)
-                    {
-                        return o.Unlock1Id;
-                    }
-
-                    // Either card may arrive in either popup; each popup spends its pick on a wanted card it offers.
-                    foreach (var want in new[] { StrawberryTrifleId, VegetablePiesId })
-                    {
-                        if (!taken.Contains(want) && (o.Unlock1Id == want || o.Unlock2Id == want))
-                        {
-                            taken.Add(want);
-                            return want;
-                        }
-                    }
-
-                    return o.Unlock1Id;
-                });
-                if (day == 2)
-                {
-                    ok = taken.Count == 2;
-                }
-            }
-
-            if (ok)
-            {
-                expected.Add(seedString);
-            }
-        }
+        var expected = MatchesByTryingEveryPick(repo, settingPackId, setup, alphabet, length, 2, picks =>
+            picks.Any(p => p == (2, StrawberryTrifleId)) && picks.Any(p => p == (2, VegetablePiesId)));
 
         Assert.NotEmpty(expected);
 
@@ -1034,5 +1004,111 @@ public class SeedSearcherTests
             repo, [(3, new TargetMatcher.ExactCard(1)), (3, new TargetMatcher.ExactCard(2))], setup, settingPackId, 0, out _, out _, out var error);
         Assert.False(ok);
         Assert.Contains("only offers one card", error);
+    }
+
+    // Copy Desk Meta with no card targets: the shops of days 1, 2 and 4 still see whatever was picked those nights.
+    [Fact]
+    public void CopyDeskMetaWithNoTargetsTriesPicksUpToDayFour()
+    {
+        var repo = new GameDataRepository(Path.Combine(AppContext.BaseDirectory, "data", "settings"));
+        var settingPackId = repo.ResolveCardSchedulePackId("autumn-rush")!.Value;
+        var setup = RunSetup.Resolve(repo, PiesId, subOptionChoice: null, heatLevel: 0, startingUnlockId: repo.ResolveCardScheduleStartingUnlockId("autumn-rush"));
+        const string alphabet = "bdgh";
+        const int length = 4;
+
+        var expected = new HashSet<string>();
+        for (var i = 0L; i < 256; i++)
+        {
+            var seed = IndexToSeedString(i, alphabet, length);
+            var friendly = MatchesByTryingEveryPick(repo, settingPackId, setup, alphabet, length, 4, picks => OtFriendlyChecker.Matches(
+                repo, new Seed(seed), "normal", ownedCardIds: setup.InitiallyOwnedIds,
+                ownedCardsByDay: day => [.. setup.InitiallyOwnedIds, .. picks.Where(p => p.Day <= day).Select(p => p.CardId)]), onlySeed: seed);
+            expected.UnionWith(friendly);
+        }
+
+        var request = new SeedSearchRequest(
+            settingPackId, setup, new Dictionary<int, TargetMatcher>(), Tier: 0, alphabet, length, 256, OtFriendly: true, SettingSlug: "normal");
+        var actual = RunSearch(repo, request);
+
+        Assert.NotEmpty(expected);
+        Assert.Equal(expected.Select(x => new Seed(x).IntValue).ToHashSet(), actual.Select(x => new Seed(x).IntValue).ToHashSet());
+
+        foreach (var seed in actual)
+        {
+            var path = SeedSearcher.ResolveCardPaths(
+                repo, new Seed(seed), settingPackId, setup, new Dictionary<int, TargetMatcher>(), [], 0, 0, false, 1,
+                otFriendly: true, settingSlug: "normal").Single();
+            Assert.Equal(4, path.Max(p => p.Day));
+        }
+    }
+
+    private static bool IsSide(GameDataRepository repo, int cardId) => repo.GetUnlock(cardId).DishType == SideDishType;
+
+    /// <summary>
+    /// Independent reference for the search: runs the simulator once for every combination of first/second card up to
+    /// <paramref name="lastDay"/> and keeps the seeds where any one combination's picks satisfy <paramref name="wanted"/>.
+    /// </summary>
+    private static HashSet<string> MatchesByTryingEveryPick(
+        GameDataRepository repo, int settingPackId, ResolvedRunSetup setup, string alphabet, int length, int lastDay,
+        Func<List<(int Day, int CardId)>, bool> wanted, string? onlySeed = null)
+    {
+        var result = new HashSet<string>();
+        for (var i = 0L; i < (long)Math.Pow(alphabet.Length, length); i++)
+        {
+            var seed = IndexToSeedString(i, alphabet, length);
+            if (onlySeed is not null && seed != onlySeed)
+            {
+                continue;
+            }
+
+            var choices = new List<int>(); // 0 = first card, 1 = second, one entry per two-card popup
+            while (true)
+            {
+                var sim = new CardDrawSimulator(repo, new Seed(seed), settingPackId, new ResolvedRunSetup([.. setup.InitiallyOwnedIds], setup.BonusPackIds));
+                var picks = new List<(int Day, int CardId)>();
+                var used = 0;
+                for (var day = 0; day <= lastDay; day++)
+                {
+                    sim.SimulateNight(day, (_, offered) =>
+                    {
+                        var pick = offered.Unlock1Id!.Value;
+                        if (offered.Unlock2Id is int second && second != pick)
+                        {
+                            if (used == choices.Count)
+                            {
+                                choices.Add(0);
+                            }
+
+                            pick = choices[used++] == 0 ? pick : second;
+                        }
+
+                        picks.Add((day, pick));
+                        return pick;
+                    });
+                }
+
+                if (wanted(picks))
+                {
+                    result.Add(seed);
+                    break;
+                }
+
+                // Next combination, like counting in binary; a later popup list is rebuilt from the changed pick on.
+                choices.RemoveRange(used, choices.Count - used);
+                while (choices.Count > 0 && choices[^1] == 1)
+                {
+                    choices.RemoveAt(choices.Count - 1);
+                }
+
+                if (choices.Count == 0)
+                {
+                    break;
+                }
+
+                choices[^1] = 1;
+            }
+        }
+
+        return result;
     }
 }
