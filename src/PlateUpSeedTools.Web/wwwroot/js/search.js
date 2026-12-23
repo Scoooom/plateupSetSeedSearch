@@ -82,12 +82,9 @@ const previewCache = new Map();
 const previewInFlight = new Map(); // seed -> Promise<entry>, dedupes concurrent resolves
 let previewCacheGeneration = 0;
 const PREVIEW_CACHE_MAX = 60;
-// Cached per currentJobId - repeated Copy Link clicks for the same job's results must reuse the
-// same hash/DB row rather than minting a new one every click (a real bug: clicking rapidly used to
-// duplicate a cache row per click). Reset to null anywhere currentJobId itself changes. Also set
-// directly (not via a click) for a notify-enabled job, which gets its hash eagerly at job start -
-// see the submit handler and loadInit's "live" link branch.
-let currentShareHash = null;
+// The link to the results on screen, once known: a /search/<data> path (or a finished background search's short link).
+// Reset anywhere currentJobId itself changes.
+let currentLink = null;
 
 // "Notify on completion" (Web Push) state - see notifyOnCompletionInput's change handler below.
 // pushSupported/pushConfigured gate whether notifyField is ever shown at all; currentPushSubscription
@@ -117,11 +114,9 @@ function urlBase64ToUint8Array(base64String) {
 // "Recent searches" - a browser-local memory of jobs THIS browser started, so closing the tab
 // (the expected thing to do for a notify-enabled search - that's the whole point of the feature)
 // doesn't strand the user with no way back to it. There's no account system, so this is
-// deliberately client-side only (localStorage, same pattern as app.js's colorOverrides) - a hash-
-// backed entry (notify-enabled, or any job someone's since clicked Copy Link on) resolves forever
-// via the permanent cache; a hash-less entry (a regular job nobody's shared yet) only resolves
-// while the in-memory SearchJob is still alive (until it's evicted, ~30 min after it finishes) -
-// resuming one that's gone just removes it from the list rather than erroring forever.
+// deliberately client-side only (localStorage, same pattern as app.js's colorOverrides). An entry
+// with a url (its results link) keeps working; otherwise it points at /search/live/{jobId}, which
+// lasts while the server still knows the job.
 const RECENT_SEARCHES_STORAGE_KEY = "plateup:recentSearches";
 const MAX_RECENT_SEARCHES = 15;
 
@@ -143,24 +138,20 @@ function saveRecentSearches(entries) {
   }
 }
 
-// Called right after a search starts (both notify and regular jobs - a regular job closed early
-// is still better recoverable-by-jobId for ~30 minutes than not tracked at all). Stores the full
-// payload (not just setting/dishName) so a resumed entry can also prefill the form, same as
-// loadSearchLink's "live" branch does for a hash-backed link.
-function recordRecentSearch(jobId, hash, payload) {
+// Called right after a search starts. The full payload is kept for the list's labels.
+function recordRecentSearch(jobId, payload) {
   const entries = loadRecentSearches();
-  entries.unshift({ jobId, hash, payload, startedAt: new Date().toISOString() });
+  entries.unshift({ jobId, payload, startedAt: new Date().toISOString() });
   saveRecentSearches(entries.slice(0, MAX_RECENT_SEARCHES));
   renderRecentSearches();
 }
 
-// Called once a hash-less entry gains a hash later (the user clicked Copy Link after the fact) -
-// upgrades it in place so it becomes permanently recoverable instead of only until eviction.
-function attachHashToRecentSearch(jobId, hash) {
+// Once the results link is known the entry no longer depends on the job staying in memory.
+function attachUrlToRecentSearch(jobId, url) {
   const entries = loadRecentSearches();
   const entry = entries.find((e) => e.jobId === jobId);
   if (entry) {
-    entry.hash = hash;
+    entry.url = url;
     saveRecentSearches(entries);
     renderRecentSearches();
   }
@@ -181,34 +172,6 @@ function formatRelativeTime(isoString) {
   return `${Math.round(hours / 24)}d ago`;
 }
 
-// Resumes a hash-less entry by jobId - only works while the in-memory SearchJob is still alive.
-// A 404 (evicted, or server restarted since) prunes the entry rather than leaving a dead link
-// around forever.
-async function resumeRecentSearch(jobId, payload) {
-  try {
-    const response = await fetch(`/api/search/${encodeURIComponent(jobId)}`);
-    if (!response.ok) {
-      setStatus("That search is no longer available on the server (it finished too long ago).", true);
-      removeRecentSearch(jobId);
-      return;
-    }
-
-    await prefillFormFromPayload(payload);
-    currentSearchSetting = payload.setting;
-    currentSearchPayload = payload;
-    currentJobId = jobId;
-    currentShareHash = null;
-    resetPreviewCache();
-    jobEl.hidden = false;
-    matchesList.innerHTML = "";
-    stopPolling();
-    pollHandle = setInterval(() => pollJob(currentJobId), 1000);
-    await pollJob(currentJobId);
-  } catch {
-    setStatus("Failed to reach the server.", true);
-  }
-}
-
 function renderRecentSearches() {
   const entries = loadRecentSearches();
   recentSearchesSection.hidden = entries.length === 0;
@@ -218,20 +181,11 @@ function renderRecentSearches() {
     const li = document.createElement("li");
     const label = `${entry.payload?.dishName ?? "?"} / ${entry.payload?.setting ?? "?"} - started ${formatRelativeTime(entry.startedAt)}`;
 
-    if (entry.hash) {
-      const link = document.createElement("a");
-      link.className = "link-button";
-      link.href = `/search/cached#${entry.hash}`;
-      link.textContent = label;
-      li.appendChild(link);
-    } else {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "link-button";
-      button.textContent = label;
-      button.addEventListener("click", () => resumeRecentSearch(entry.jobId, entry.payload));
-      li.appendChild(button);
-    }
+    const link = document.createElement("a");
+    link.className = "link-button";
+    link.href = entry.url ?? `/search/live/${encodeURIComponent(entry.jobId)}`;
+    link.textContent = label;
+    li.appendChild(link);
 
     const removeButton = document.createElement("button");
     removeButton.type = "button";
@@ -1106,24 +1060,17 @@ async function loadInit() {
   setUpPushNotifications().catch(() => {});
   renderRecentSearches();
 
-  // Saved Searches use a distinct ?saved=<hash> query param, not the #hash fragment /search/
-  // cached links use below - they point at a different server-side table (ICacheStore<
-  // SavedSearchResult>, 7-day expiry) that GET /api/search/link/{hash} (loadSearchLink's endpoint)
-  // never checks, so the two forms can't share a URL shape.
-  const savedHash = new URL(location.href).searchParams.get("saved");
-  if (savedHash) {
-    await loadSavedSearch(savedHash);
-    return;
-  }
-
-  const hash = location.hash.slice(1);
-  if (hash) {
-    await loadSearchLink(hash);
+  // /search/<data> carries finished results; /search/live/<jobId> is a background search's temporary link.
+  const [, , segment, jobId] = location.pathname.split("/");
+  if (segment === "live" && jobId) {
+    await loadLiveSearch(jobId);
+  } else if (segment) {
+    await loadSearchData(segment);
   }
 }
 
 // Prefills the whole form from a previously-run search's request payload (same shape as
-// currentSearchPayload) - used both by loadSearchLink below. Reuses the row-building helpers the
+// currentSearchPayload) - used when a search link is opened. Reuses the row-building helpers the
 // form already uses (addDayTargetRow/addFranchiseCardRow) rather than hand-rolling row markup here.
 async function prefillFormFromPayload(request) {
   settingSelect.value = request.setting;
@@ -1209,118 +1156,99 @@ async function prefillFormFromPayload(request) {
   onDishChanged();
 }
 
-// Resolves a /search/cached#hash (or a notify-enabled job's own eagerly-minted link, same URL
-// shape) via GET /api/search/link/{hash} - which checks the permanent cache first, then falls
-// back to a still-running/just-finished in-memory job. Branches on the response's "kind":
-// "cached" renders the same permanent-snapshot view this used to always render (hitting
-// /api/search/cached/{hash} directly); "live" resumes normal polling against the still-running
-// job, exactly as if the user had just submitted it themselves.
-async function loadSearchLink(hash) {
+async function loadSearchData(data) {
   try {
-    const response = await fetch(`/api/search/link/${encodeURIComponent(hash)}`);
+    const response = await fetch(`/api/search/data/${encodeURIComponent(data)}`);
     if (!response.ok) {
-      setStatus("This shared search result doesn't exist.", true);
+      setStatus("This search link is broken or no longer works.", true);
       return;
     }
 
-    const body = await response.json();
+    const link = await response.json();
+    await prefillFormFromPayload(link.request);
 
-    if (body.kind === "live") {
-      await prefillFormFromPayload(body.request);
-      currentSearchSetting = body.request.setting;
-      currentSearchPayload = body.request;
-      currentJobId = body.jobId;
-      currentShareHash = hash;
-      resetPreviewCache();
-      jobEl.hidden = false;
-      matchesList.innerHTML = "";
-      pollHandle = setInterval(() => pollJob(currentJobId), 1000);
-      await pollJob(currentJobId);
+    // The matches didn't fit in the link, so find them again.
+    if (!link.matches) {
+      // A link must never start a background (notify) search by itself.
+      await startSearch({ ...link.request, notifyOnCompletion: null });
       return;
     }
 
-    const cached = body.cached;
-    await prefillFormFromPayload(cached.request);
-
-    currentSearchSetting = cached.request.setting;
-    currentSearchPayload = cached.request;
+    currentSearchSetting = link.request.setting;
+    currentSearchPayload = link.request;
     currentJobId = null; // no live job behind this view - Cancel stays hidden
-    currentShareHash = hash; // Copy Link (if ever shown again) should reuse this same link
+    currentLink = location.pathname;
     resetPreviewCache();
 
     renderJobStatus({
       status: "Completed",
-      checkedCount: cached.checkedCount,
-      totalToCheck: cached.totalToCheck,
+      checkedCount: link.checkedCount,
+      totalToCheck: link.totalToCheck,
       seedsPerSecond: 0,
       elapsedSeconds: 0,
-      matches: cached.matches,
+      matches: link.matches,
       error: null,
-      matchCapReached: cached.matchCapReached,
-      timedOut: cached.timedOut,
+      matchCapReached: link.matchCapReached,
+      timedOut: link.timedOut,
     });
+    if (link.matchCount > link.matches.length) {
+      setStatus(`This link carries the first ${link.matches.length} of ${link.matchCount} matches.`, false);
+    }
   } catch {
     setStatus("Failed to reach the server.", true);
   }
 }
 
-// Resolves a Saved Search (?saved=<hash>, see favorites.js's saveSearch/drawer): tries the live
-// server copy first (GET /api/search/saved/{hash}), upgrading the localStorage entry's snapshot on
-// success so it stays viewable after the server-side row expires (7 days). On a 404 - expected
-// once that happens - falls back to the one-shot local-snapshot handoff the drawer stashed before
-// navigating here (see favorites.js's stashHandoff), if one was ever actually recorded.
-async function loadSavedSearch(hash) {
+async function loadLiveSearch(jobId) {
   try {
-    const response = await fetch(`/api/search/saved/${encodeURIComponent(hash)}`);
-    if (response.ok) {
-      const saved = await response.json();
-      window.PlateUpFavorites?.upgradeSavedSearchSnapshot(hash, saved);
-      await renderSavedSearchView(saved, false);
+    const response = await fetch(`/api/search/live/${encodeURIComponent(jobId)}`);
+    if (!response.ok) {
+      setStatus("That search is no longer available on the server.", true);
+      removeRecentSearch(jobId);
       return;
     }
-  } catch {
-    // fall through to the local snapshot below
-  }
 
-  const snapshot = window.PlateUpFavorites?.consumeHandoff(`pendingSavedSearchSnapshot:${hash}`);
-  if (snapshot) {
-    await renderSavedSearchView(snapshot, true);
-  } else {
-    setStatus(
-      "This saved search has expired (saved searches are kept 7 days) and no local snapshot from " +
-        "an earlier view was recorded for it.",
-      true
-    );
+    const body = await response.json();
+    if (body.kind === "done") {
+      location.replace(body.url);
+      return;
+    }
+
+    await prefillFormFromPayload(body.request);
+    currentSearchSetting = body.request.setting;
+    currentSearchPayload = body.request;
+    currentJobId = jobId;
+    currentLink = null;
+    resetPreviewCache();
+    jobEl.hidden = false;
+    matchesList.innerHTML = "";
+    pollHandle = setInterval(() => pollJob(currentJobId), 1000);
+    await pollJob(currentJobId);
+  } catch {
+    setStatus("Failed to reach the server.", true);
   }
 }
 
-async function renderSavedSearchView(data, isStale) {
-  await prefillFormFromPayload(data.request);
-  currentSearchSetting = data.request.setting;
-  currentSearchPayload = data.request;
-  currentJobId = null; // no live job behind this view - Cancel and Save-via-jobId stay unavailable
-  currentShareHash = null; // this hash belongs to the separate Saved-Searches table, not Copy Link's
-  resetPreviewCache();
+// The link for the results on screen. While a background search is still running this is its temporary /search/live/ link,
+// which isn't remembered, so the next call gets the real one.
+async function resultsLink() {
+  if (currentLink) return currentLink;
 
-  renderJobStatus({
-    status: "Completed",
-    checkedCount: data.checkedCount,
-    totalToCheck: data.totalToCheck,
-    seedsPerSecond: 0,
-    elapsedSeconds: 0,
-    matches: data.matches,
-    error: null,
-    matchCapReached: data.matchCapReached,
-    timedOut: data.timedOut,
+  const jobId = currentJobId;
+  const response = await fetch(`/api/search/${encodeURIComponent(jobId)}/share`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(currentSearchPayload),
   });
-
-  if (isStale) {
-    setStatus(
-      "⚠ Showing a local snapshot from when you last viewed this - the server copy has expired " +
-        "(saved searches are kept 7 days).",
-      true
-    );
+  const body = await response.json();
+  if (!response.ok) {
+    throw new Error(body.error ?? "Failed to create a shareable link.");
   }
+  if (!body.url.startsWith("/search/live/")) {
+    if (jobId === currentJobId) currentLink = body.url;
+    attachUrlToRecentSearch(jobId, body.url);
+  }
+  return body.url;
 }
 
 function stopPolling() {
@@ -1385,11 +1313,8 @@ function renderJobStatus(job) {
   }
 
   copyMatchesButton.hidden = job.matches.length === 0;
-  // A page reached via /search/cached#hash (no live job behind it - see loadSearchLink) never
-  // shows this, regardless of status. For a live job: a notify-enabled job already has its
-  // ShareHash from the moment it started (see the submit handler), so the link is offered
-  // immediately rather than waiting for Completed like a regular job's lazy mint-on-click does.
-  copyLinkButton.hidden = !currentJobId || (!currentShareHash && job.status !== "Completed");
+  // A background (notify) search has a temporary link from the start; any other needs to finish first.
+  copyLinkButton.hidden = !currentLink && !(currentJobId && (currentSearchPayload?.notifyOnCompletion || job.status === "Completed"));
   if (saveSearchButton) {
     saveSearchButton.hidden = job.matches.length === 0 || job.status !== "Completed";
   }
@@ -1491,78 +1416,28 @@ copyMatchesButton?.addEventListener("click", async () => {
   }
 });
 
-// Lazy by design: nothing is written to the cache DB until this is clicked - a completed search
-// that nobody shares never touches /api/search/{jobId}/share at all. Also idempotent per job:
-// currentShareHash memoizes the first click's result so repeated clicks (or an accidental
-// double-click) just re-copy the same link instead of minting a fresh cache row every time.
 copyLinkButton?.addEventListener("click", async () => {
-  if (!currentJobId || !currentSearchPayload) return;
+  if (!currentSearchPayload) return;
   try {
-    if (!currentShareHash) {
-      const response = await fetch(`/api/search/${encodeURIComponent(currentJobId)}/share`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(currentSearchPayload),
-      });
-      const body = await response.json();
-      if (!response.ok) {
-        setStatus(body.error ?? "Failed to create a shareable link.", true);
-        return;
-      }
-      currentShareHash = body.hash;
-      attachHashToRecentSearch(currentJobId, currentShareHash);
-    }
-    const url = `${location.origin}/search/cached#${currentShareHash}`;
-    await navigator.clipboard.writeText(url);
-    setStatus(`Shareable link copied: ${url}`, false);
-  } catch {
-    setStatus("Failed to reach the server.", true);
+    const message = await copyShortLink(resultsLink);
+    const capped = currentMatches.length > 50 ? " The link carries the first 50 matches." : "";
+    setStatus(message + capped, false);
+  } catch (error) {
+    setStatus(error.message || "Failed to reach the server.", true);
   }
 });
 
-// Personal "save this search" action - distinct from Copy Link above, which writes a permanent,
-// unnamed snapshot. This always mints its own hash into the separate, 7-day-expiring Saved-
-// Searches store (see SearchContracts.cs's SavedSearchResult), regardless of whether Copy Link
-// has already been clicked for this job. Works both for a live job (has currentJobId) and a view
-// reached via an already-cached/shared link (currentJobId is null but currentShareHash is set).
+// Personal "save this search": the results link itself, kept in this browser under a nickname.
 saveSearchButton?.addEventListener("click", async () => {
   if (!currentSearchPayload || currentMatches.length === 0) return;
   try {
-    let hash;
-    if (currentJobId) {
-      const response = await fetch(`/api/search/${encodeURIComponent(currentJobId)}/save`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(currentSearchPayload),
-      });
-      const body = await response.json();
-      if (!response.ok) {
-        setStatus(body.error ?? "Failed to save this search.", true);
-        return;
-      }
-      hash = body.hash;
-    } else if (currentShareHash) {
-      const response = await fetch(`/api/search/save-from-cached/${encodeURIComponent(currentShareHash)}`, {
-        method: "POST",
-      });
-      const body = await response.json();
-      if (!response.ok) {
-        setStatus(body.error ?? "Failed to save this search.", true);
-        return;
-      }
-      hash = body.hash;
-    } else {
-      setStatus("This search can't be saved yet - no shareable link exists for it.", true);
-      return;
-    }
-
     window.PlateUpFavorites?.saveSearch({
-      hash,
+      url: await resultsLink(),
       request: currentSearchPayload,
       matchCount: currentMatches.length,
     });
-  } catch {
-    setStatus("Failed to reach the server.", true);
+  } catch (error) {
+    setStatus(error.message || "Failed to reach the server.", true);
   }
 });
 
@@ -1640,7 +1515,7 @@ async function importSearchSettings(payload) {
   currentSearchSetting = null;
   currentSearchPayload = null;
   currentJobId = null;
-  currentShareHash = null;
+  currentLink = null;
   resetPreviewCache();
   jobEl.hidden = true;
   matchesList.innerHTML = "";
@@ -1668,6 +1543,56 @@ form.addEventListener(
   },
   true
 );
+
+// Starts a search from a request payload: the form's, or the one carried by a link whose matches didn't fit.
+async function startSearch(payload) {
+  try {
+    const response = await fetch("/api/search", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const body = await response.json();
+    if (!response.ok) {
+      setStatus(body.error ?? "Something went wrong.", true);
+      return;
+    }
+
+    // Captured now (not read live from settingSelect.value/the form on click) so that clicking a
+    // match still previews the right setting/setup even if the user edits the form while this
+    // job's results are still on screen.
+    currentSearchSetting = payload.setting;
+    currentSearchPayload = payload;
+    currentJobId = body.jobId;
+    currentLink = null;
+    // The address may still be an earlier search's link.
+    if (location.pathname !== "/search") history.replaceState(null, "", "/search");
+    resetPreviewCache(); // a new search - prior seeds' cached previews no longer belong to it
+    jobEl.hidden = false;
+    matchesList.innerHTML = "";
+    recordRecentSearch(currentJobId, payload);
+
+    if (payload.notifyOnCompletion && currentPushSubscription) {
+      // PushSubscription.toJSON() nests endpoint/keys.{p256dh,auth} - flatten to match the
+      // server's PushSubscriptionDto(Endpoint, P256dh, Auth) shape.
+      const subscriptionJson = currentPushSubscription.toJSON();
+      fetch(`/api/search/${encodeURIComponent(currentJobId)}/push-subscription`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          endpoint: subscriptionJson.endpoint,
+          p256dh: subscriptionJson.keys.p256dh,
+          auth: subscriptionJson.keys.auth,
+        }),
+      }).catch(() => {});
+    }
+
+    pollHandle = setInterval(() => pollJob(currentJobId), 1000);
+    await pollJob(currentJobId);
+  } catch {
+    setStatus("Failed to reach the server.", true);
+  }
+}
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -1730,53 +1655,7 @@ form.addEventListener("submit", async (event) => {
     return;
   }
 
-  try {
-    const response = await fetch("/api/search", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    const body = await response.json();
-    if (!response.ok) {
-      setStatus(body.error ?? "Something went wrong.", true);
-      return;
-    }
-
-    // Captured now (not read live from settingSelect.value/the form on click) so that clicking a
-    // match still previews the right setting/setup even if the user edits the form while this
-    // job's results are still on screen.
-    currentSearchSetting = payload.setting;
-    currentSearchPayload = payload;
-    currentJobId = body.jobId;
-    // Non-null only for a notify-enabled job (eagerly minted server-side - see
-    // SearchJobManager.StartSearch) - a regular job still gets null here and mints its hash lazily
-    // on the first Copy Link click, same as before.
-    currentShareHash = body.shareHash ?? null;
-    resetPreviewCache(); // a new search - prior seeds' cached previews no longer belong to it
-    jobEl.hidden = false;
-    matchesList.innerHTML = "";
-    recordRecentSearch(currentJobId, currentShareHash, payload);
-
-    if (payload.notifyOnCompletion && currentPushSubscription) {
-      // PushSubscription.toJSON() nests endpoint/keys.{p256dh,auth} - flatten to match the
-      // server's PushSubscriptionDto(Endpoint, P256dh, Auth) shape.
-      const subscriptionJson = currentPushSubscription.toJSON();
-      fetch(`/api/search/${encodeURIComponent(currentJobId)}/push-subscription`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          endpoint: subscriptionJson.endpoint,
-          p256dh: subscriptionJson.keys.p256dh,
-          auth: subscriptionJson.keys.auth,
-        }),
-      }).catch(() => {});
-    }
-
-    pollHandle = setInterval(() => pollJob(currentJobId), 1000);
-    await pollJob(currentJobId);
-  } catch {
-    setStatus("Failed to reach the server.", true);
-  }
+  await startSearch(payload);
 });
 
 // Click-to-preview dialog: reuses the existing layout-preview endpoints (/api/layout/.../
@@ -2100,14 +1979,10 @@ function renderPathDays(seed, path) {
   wireExplorerLink(seed, path);
 }
 
-// Lazy by design: no /api/explorer/preload write happens until a button that needs it is
-// actually clicked - switching between Path 1/2/3 tabs alone never touches the cache DB. Also
-// idempotent per path: the hash is memoized on the path object itself (path._explorerHash) once
-// created, so clicking a button again for the same path (e.g. after opening the first tab, or
-// clicking both Explorer-link and Save-Favorite) reuses it instead of minting a new cache row.
-async function ensureExplorerHash(path) {
-  if (path._explorerHash) {
-    return path._explorerHash;
+// The URL segment opening the Explorer at this path (encoded server-side, nothing stored). Memoized on the path object.
+async function ensureExplorerData(path) {
+  if (path._explorerData) {
+    return path._explorerData;
   }
 
   const steps = path.days
@@ -2127,61 +2002,54 @@ async function ensureExplorerHash(path) {
     path: steps,
   };
 
-  const response = await fetch("/api/explorer/preload", {
+  const response = await fetch("/api/explorer/link", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(preload),
   });
-  const body = await response.json();
   if (!response.ok) {
-    setStatus(body.error ?? "Failed to open this path in the Seed Explorer.", true);
-    return null;
+    throw new Error("Failed to open this path in the Seed Explorer.");
   }
-  path._explorerHash = body.hash;
-  return path._explorerHash;
+  path._explorerData = (await response.json()).data;
+  return path._explorerData;
 }
 
-function wireExplorerLink(seed, path) {
-  if (!currentSearchPayload || path.days.length === 0) {
-    previewDialogExplorerLink.hidden = true;
-    if (previewDialogSaveFavorite) previewDialogSaveFavorite.hidden = true;
-    return;
-  }
+let explorerLinkToken = 0; // drops a slow response once another seed or path tab is showing
 
-  previewDialogExplorerLink.hidden = false;
-  previewDialogExplorerLink.onclick = async () => {
-    try {
-      const hash = await ensureExplorerHash(path);
-      if (!hash) return;
-      const url = `/explorer/${encodeURIComponent(currentSearchSetting)}/${encodeURIComponent(seed)}/${hash}`;
-      window.PlateUpFavorites?.stashOriginatingSearch(hash, currentSearchPayload);
-      window.open(url, "_blank", "noopener");
-    } catch {
-      setStatus("Failed to reach the server.", true);
+async function wireExplorerLink(seed, path) {
+  const token = ++explorerLinkToken;
+  previewDialogExplorerLink.hidden = true;
+  if (previewDialogSaveFavorite) previewDialogSaveFavorite.hidden = true;
+  if (!currentSearchPayload || path.days.length === 0) return;
+
+  const setting = currentSearchSetting;
+  const payload = currentSearchPayload;
+  try {
+    const data = await ensureExplorerData(path);
+    if (token !== explorerLinkToken) return;
+
+    previewDialogExplorerLink.href = `/explorer/${encodeURIComponent(setting)}/${encodeURIComponent(seed)}/${data}`;
+    previewDialogExplorerLink.hidden = false;
+    // pointerdown also covers middle-click and "open in new tab" from the context menu.
+    previewDialogExplorerLink.onpointerdown = previewDialogExplorerLink.onclick = () =>
+      window.PlateUpFavorites?.stashOriginatingSearch(data, payload);
+
+    if (previewDialogSaveFavorite) {
+      previewDialogSaveFavorite.hidden = false;
+      previewDialogSaveFavorite.onclick = () => saveSeedAsFavorite(seed, data);
     }
-  };
-
-  if (previewDialogSaveFavorite) {
-    previewDialogSaveFavorite.hidden = false;
-    previewDialogSaveFavorite.onclick = async () => {
-      try {
-        const hash = await ensureExplorerHash(path);
-        if (!hash) return;
-        saveSeedAsFavorite(seed, hash);
-      } catch {
-        setStatus("Failed to reach the server.", true);
-      }
-    };
+  } catch {
+    if (token === explorerLinkToken) setStatus("Failed to reach the server.", true);
   }
 }
 
 // Shared by both the preview dialog's "Save this seed" button (already has a resolved path/hash)
 // and the per-match ☆ pill (needs to resolve a path first - see saveMatchAsFavorite below).
-function saveSeedAsFavorite(seed, explorerHash) {
+function saveSeedAsFavorite(seed, explorerData) {
   window.PlateUpFavorites?.saveFavoriteSeed({
     setting: currentSearchSetting,
     seed,
-    explorerHash: explorerHash ?? null,
+    explorerData: explorerData ?? null,
     dishName: currentSearchPayload.dishName,
     subOptionChoice: currentSearchPayload.subOptionChoice,
     heat: currentSearchPayload.heat,
@@ -2200,8 +2068,8 @@ async function saveMatchAsFavorite(seed) {
   try {
     const paths = await fetchPreviewPaths(seed, currentSearchPayload);
     const path = paths?.[0] ?? { days: [] };
-    const hash = path.days.length > 0 ? await ensureExplorerHash(path) : null;
-    saveSeedAsFavorite(seed, hash);
+    const data = path.days.length > 0 ? await ensureExplorerData(path) : null;
+    saveSeedAsFavorite(seed, data);
   } catch {
     setStatus("Failed to reach the server.", true);
   }

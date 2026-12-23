@@ -1,9 +1,7 @@
 // Shared "Favorites" drawer: Favorite Seeds (Explorer navigation saves, reload the exact
-// dish/heat/tier/card-path state) + Saved Searches (a personal, nicknamed, 7-day-retained copy of
-// a completed search's results - distinct from "Copy Link", which is permanent/unnamed). Entirely
-// localStorage-based - there's no account system in this app, so the list + nicknames live only in
-// this browser, same as plateup:recentSearches in search.js. The server only ever stores
-// anonymous, hash-keyed blobs (ExplorerPreload / SavedSearchResult), never a nickname.
+// dish/heat/tier/card-path state) + Saved Searches (a nicknamed results link). Entirely
+// localStorage-based - there's no account system in this app, and every entry is just a URL that
+// carries its own state, so nothing is stored on the server.
 //
 // Loaded last on every page (index/preview/search/explorer.html) and injects its own trigger
 // button + drawer markup at runtime, so none of those 4 hand-duplicated HTML files need a
@@ -47,13 +45,12 @@ function formatRelativeTime(isoString) {
 }
 
 // --- One-shot handoffs - NOT a durable list like the two localStorage keys above, but still
-// backed by localStorage rather than sessionStorage. Used for e.g. carrying a Search query across
-// a page navigation into the Explorer tab opened from it, or carrying a locally-cached snapshot
-// into the Search page for a Saved Search whose server-side copy has expired.
+// backed by localStorage rather than sessionStorage. Used for carrying a Search query across
+// a page navigation into the Explorer tab opened from it.
 //
 // sessionStorage would be the more obviously-scoped choice (auto-clears per tab, no manual
 // cleanup) - deliberately NOT used: the Explorer-link handoff's real delivery mechanism is
-// `window.open(url, "_blank", "noopener")` (see wireExplorerLink in search.js), and `noopener`
+// a `target="_blank" rel="noopener"` link (see wireExplorerLink in search.js), and `noopener`
 // means the new tab is never established as "auxiliary" to its opener at all - per spec, session
 // storage is only cloned into a new top-level browsing context when it IS auxiliary, so a
 // `noopener`-opened tab's sessionStorage is simply empty, confirmed empirically in this browser.
@@ -83,12 +80,12 @@ function consumeHandoff(key) {
   }
 }
 
-function stashOriginatingSearch(explorerHash, request) {
-  stashHandoff(`pendingExplorerOrigin:${explorerHash}`, request);
+function stashOriginatingSearch(explorerData, request) {
+  stashHandoff(`pendingExplorerOrigin:${explorerData}`, request);
 }
 
-function consumeOriginatingSearch(explorerHash) {
-  return consumeHandoff(`pendingExplorerOrigin:${explorerHash}`);
+function consumeOriginatingSearch(explorerData) {
+  return consumeHandoff(`pendingExplorerOrigin:${explorerData}`);
 }
 
 // --- Drawer DOM, injected at runtime (see file header) ---
@@ -117,7 +114,6 @@ function buildDrawer() {
     </section>
     <section class="favorites-section">
       <h3>Saved Searches</h3>
-      <p class="favorites-section-note">Kept for 7 days on the server; still viewable afterward if you opened it at least once before then.</p>
       <ul class="favorites-list saved-searches-list"></ul>
       <p class="favorites-empty-note saved-searches-empty" hidden>No saved searches yet.</p>
     </section>
@@ -160,16 +156,15 @@ function closeDrawer() {
 // --- Shared row renderer: a nicknamed button (opens the entry) + rename/remove actions, modeled
 // on search.js's renderRecentSearches list-item shape.
 
-function renderEntryRow({ nickname, subtitle, onOpen, onRename, onRemove }) {
+function renderEntryRow({ nickname, subtitle, url, onRename, onRemove }) {
   const li = document.createElement("li");
 
-  const openButton = document.createElement("button");
-  openButton.type = "button";
-  openButton.className = "link-button favorites-open-btn";
-  openButton.title = subtitle;
-  openButton.textContent = nickname;
-  openButton.addEventListener("click", onOpen);
-  li.appendChild(openButton);
+  const openLink = document.createElement("a");
+  openLink.className = "link-button favorites-open-btn";
+  openLink.title = subtitle;
+  openLink.textContent = nickname;
+  openLink.href = url;
+  li.appendChild(openLink);
 
   const actions = document.createElement("span");
   actions.className = "favorites-row-actions";
@@ -208,7 +203,7 @@ function saveFavoriteSeeds(entries) {
 
 function favoriteSeedUrl(entry) {
   const base = `/explorer/${encodeURIComponent(entry.setting)}/${encodeURIComponent(entry.seed)}`;
-  return entry.explorerHash ? `${base}/${entry.explorerHash}` : base;
+  return entry.explorerData ? `${base}/${entry.explorerData}` : base;
 }
 
 function favoriteSeedSubtitle(entry) {
@@ -229,9 +224,7 @@ function renderFavoriteSeeds() {
       renderEntryRow({
         nickname: entry.nickname,
         subtitle: favoriteSeedSubtitle(entry),
-        onOpen: () => {
-          window.location.href = favoriteSeedUrl(entry);
-        },
+        url: favoriteSeedUrl(entry),
         onRename: (nickname) => {
           entry.nickname = nickname;
           saveFavoriteSeeds(entries);
@@ -246,8 +239,8 @@ function renderFavoriteSeeds() {
   }
 }
 
-// entry: { setting, seed, explorerHash, dishName, subOptionChoice, heat, tier, franchiseCardNames,
-// cardPack, originatingSearch } - explorerHash/dishName/etc may be null (a plain Preview-page save
+// entry: { setting, seed, explorerData, dishName, subOptionChoice, heat, tier, franchiseCardNames,
+// cardPack, originatingSearch } - explorerData/dishName/etc may be null (a plain Preview-page save
 // with no dish/card-path concept); originatingSearch may be null (favorited without a Search match
 // involved). Prompts for a nickname; cancelling the prompt (Escape, or the dialog's Cancel button)
 // aborts the save entirely rather than saving with a blank name.
@@ -263,7 +256,7 @@ function saveFavoriteSeed(entry) {
     savedAt: new Date().toISOString(),
     setting: entry.setting,
     seed: entry.seed,
-    explorerHash: entry.explorerHash ?? null,
+    explorerData: entry.explorerData ?? null,
     dishName: entry.dishName ?? null,
     subOptionChoice: entry.subOptionChoice ?? null,
     heat: entry.heat ?? null,
@@ -287,30 +280,18 @@ function saveSavedSearches(entries) {
 }
 
 function renderSavedSearches() {
-  const entries = loadSavedSearches();
+  // Entries saved before links carried their own data have no url and can't be opened any more.
+  const entries = loadSavedSearches().filter((e) => e.url);
   savedSearchesListEl.innerHTML = "";
   drawerEl.querySelector(".saved-searches-empty").hidden = entries.length > 0;
 
   for (const entry of entries) {
-    const subtitle = `${entry.request?.dishName ?? "?"} / ${entry.request?.setting ?? "?"} · ${entry.matchCount} match(es) · ${formatRelativeTime(entry.savedAt)}${entry.localSnapshot ? " · local snapshot saved" : ""}`;
+    const subtitle = `${entry.request?.dishName ?? "?"} / ${entry.request?.setting ?? "?"} · ${entry.matchCount} match(es) · ${formatRelativeTime(entry.savedAt)}`;
     savedSearchesListEl.appendChild(
       renderEntryRow({
         nickname: entry.nickname,
         subtitle,
-        onOpen: () => {
-          // Hand the local snapshot (if any) to the Search page via a one-shot handoff, in case
-          // the server-side copy has already expired by the time it loads there. localSnapshot
-          // itself doesn't carry `request` (that lives on this entry, not duplicated into the
-          // snapshot at upgrade time) - merge it back in so the Search page's render path, which
-          // expects the same shape GET /api/search/saved/{hash} returns, gets a complete object.
-          if (entry.localSnapshot) {
-            stashHandoff(`pendingSavedSearchSnapshot:${entry.hash}`, {
-              ...entry.localSnapshot,
-              request: entry.request,
-            });
-          }
-          window.location.href = `/search?saved=${encodeURIComponent(entry.hash)}`;
-        },
+        url: entry.url,
         onRename: (nickname) => {
           entry.nickname = nickname;
           saveSavedSearches(entries);
@@ -325,11 +306,7 @@ function renderSavedSearches() {
   }
 }
 
-// entry: { hash, request, matchCount } - hash comes from POST /api/search/{jobId}/save or
-// /api/search/save-from-cached/{hash}. localSnapshot starts null; it's only populated the first
-// time this search is actually viewed again while still live server-side (see
-// upgradeSavedSearchSnapshot), which is what lets it still render (marked stale) after the
-// server-side 7-day copy expires.
+// entry: { url, request, matchCount } - url is the results link.
 function saveSearch(entry) {
   const defaultNickname = `${entry.request?.dishName ?? "Search"} / ${entry.request?.setting ?? ""}`.trim();
   const nickname = window.prompt("Nickname this saved search:", defaultNickname);
@@ -340,31 +317,12 @@ function saveSearch(entry) {
     id: makeId(),
     nickname: nickname.trim() || defaultNickname,
     savedAt: new Date().toISOString(),
-    hash: entry.hash,
+    url: entry.url,
     request: entry.request,
     matchCount: entry.matchCount,
-    localSnapshot: null,
   });
   saveSavedSearches(entries.slice(0, MAX_SAVED_SEARCHES));
   openDrawer();
-}
-
-// Called by search.js once it successfully fetches GET /api/search/saved/{hash} while it's still
-// live server-side - this is the "if you've viewed it before it expired" upgrade that lets the
-// saved entry keep showing something after the server-side row is swept.
-function upgradeSavedSearchSnapshot(hash, body) {
-  const entries = loadSavedSearches();
-  const entry = entries.find((e) => e.hash === hash);
-  if (!entry) return;
-  entry.localSnapshot = {
-    cachedAt: new Date().toISOString(),
-    matches: body.matches,
-    totalToCheck: body.totalToCheck,
-    checkedCount: body.checkedCount,
-    matchCapReached: body.matchCapReached,
-    timedOut: body.timedOut,
-  };
-  saveSavedSearches(entries);
 }
 
 // --- Init ---
@@ -379,5 +337,4 @@ window.PlateUpFavorites = {
   consumeOriginatingSearch,
   stashHandoff,
   consumeHandoff,
-  upgradeSavedSearchSnapshot,
 };

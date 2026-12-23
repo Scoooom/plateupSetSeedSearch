@@ -1,8 +1,7 @@
 // Minimal push-only service worker for the "Notify on completion" search feature - see search.js.
 // Deliberately does nothing else: no fetch handler, no offline caching, no manifest.json/PWA
 // install behavior. Scope is "/" (the default for a worker registered from the site root), which
-// covers both /search (where the notification was requested) and /search/cached#hash (where
-// clicking it should land).
+// covers /search (where the notification was requested). Clicking it opens the results' short link.
 
 self.addEventListener("push", (event) => {
   let data = {};

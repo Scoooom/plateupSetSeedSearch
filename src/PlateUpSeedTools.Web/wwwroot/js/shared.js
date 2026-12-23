@@ -169,8 +169,7 @@ function createCardInput(className, idPrefix = "card") {
 }
 
 // Wires the Export/Import Settings dialog shared by search.html and explorer.html - a client-only
-// base64(JSON) blob of the page's own settings object, no server round-trip (unlike Copy Link's
-// server-stored hash), so it never expires and needs no cache. Both pages have identical dialog
+// base64(JSON) blob of the page's own settings object, no server round-trip. Both pages have identical dialog
 // markup (#settings-io-dialog and friends) - this is the one place that behavior is written.
 function setupSettingsIoDialog({
   exportButton, importButton, dialog, title, status, textarea,
@@ -355,3 +354,45 @@ PUSeason.ready.then(() => {
     `so Copy Desk Meta and achievement results are for this season.`;
   header.after(banner);
 });
+
+// ---- Copying links --------------------------------------------------------------------------------
+// The whole page state travels in the URL; Copy link hands out a short is.gd version of it. The server makes and caches those
+// (POST /api/shorten), and only ever on a click.
+
+async function shortenPath(path) {
+  try {
+    const response = await fetch("/api/shorten", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path }),
+    });
+    return response.ok ? (await response.json()).shortUrl : null;
+  } catch {
+    return null;
+  }
+}
+
+// getTarget resolves to a path on this site, or to an already-short absolute URL.
+async function copyShortLink(getTarget) {
+  const link = (async () => {
+    const target = await getTarget();
+    if (!target.startsWith("/")) return target;
+    return (await shortenPath(target)) ?? location.origin + target;
+  })();
+  let copied = true;
+  try {
+    // Safari only allows a clipboard write that starts during the click, so it gets the promise rather than the text.
+    await navigator.clipboard.write([
+      new ClipboardItem({ "text/plain": link.then((text) => new Blob([text], { type: "text/plain" })) }),
+    ]);
+  } catch {
+    try {
+      await navigator.clipboard.writeText(await link);
+    } catch {
+      copied = false;
+    }
+  }
+  const url = await link;
+  if (!copied) return `Couldn't copy automatically - here is the link: ${url}`;
+  return url.startsWith(location.origin) ? "Copied the full link (shortening it failed)." : `Short link copied: ${url}`;
+}

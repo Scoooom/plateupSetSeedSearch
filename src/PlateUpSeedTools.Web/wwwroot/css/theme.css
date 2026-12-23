@@ -1890,3 +1890,8 @@ html[data-motion="off"] .season-deco span::after {
 #season-field-group {
   display: none;
 }
+
+/* Links styled as buttons (they are real links so middle-click and "open in new tab" work). */
+a.link-button {
+  text-decoration: none;
+}

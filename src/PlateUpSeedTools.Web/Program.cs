@@ -9,11 +9,11 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.Configure<CacheOptions>(builder.Configuration.GetSection(CacheOptions.SectionName));
 builder.Services.AddSingleton<ICacheStore<LayoutResponse>, SqliteCacheStore<LayoutResponse>>();
-builder.Services.AddSingleton<ICacheStore<CachedSearchResult>, SqliteCacheStore<CachedSearchResult>>();
-builder.Services.AddSingleton<ICacheStore<ExplorerPreload>, SqliteCacheStore<ExplorerPreload>>();
-builder.Services.AddSingleton<ICacheStore<SavedSearchResult>, SqliteCacheStore<SavedSearchResult>>();
+builder.Services.AddSingleton<ICacheStore<FinishedSearchLink>, SqliteCacheStore<FinishedSearchLink>>();
+builder.Services.AddSingleton<ICacheStore<ShortLink>, SqliteCacheStore<ShortLink>>();
+builder.Services.AddSingleton<UrlShortener>();
 builder.Services.AddSingleton(sp => new CacheAdmin(sp.GetRequiredService<IOptions<CacheOptions>>().Value));
-builder.Services.AddHostedService<SavedSearchExpiryMonitor>();
+builder.Services.AddHostedService<SearchLinkExpiryMonitor>();
 
 builder.Services.Configure<WebPushOptions>(builder.Configuration.GetSection(WebPushOptions.SectionName));
 builder.Services.AddSingleton<PushNotificationSender>();
@@ -36,6 +36,7 @@ app.MapLayoutEndpoints();
 app.MapSearchEndpoints();
 app.MapExplorerEndpoints();
 app.MapPushEndpoints();
+app.MapShortLinkEndpoints();
 app.MapLayoutFinderEndpoints(); // DEV only - see DevMode
 
 // Clean-URL routing for the previewer: /preview, /preview/{setting}, and /preview/{setting}/{seed}
@@ -44,19 +45,12 @@ app.MapLayoutFinderEndpoints(); // DEV only - see DevMode
 // matched, so this doesn't shadow /preview.html, /api/*, etc.
 app.MapFallbackToFile("/preview/{*path}", "preview.html");
 
-// Same pattern for the search page: /search and /search/... serve the static search.html, which
-// reads no path state itself - the form starts empty each visit UNLESS the URL also carries a
-// #<hash> fragment (/search/cached#hash - also used for a still-running notify-enabled job's
-// "live" link, not just a finished one's), which search.js reads and resolves client-side via
-// GET /api/search/link/{hash}; fragments never reach the server, so this route doesn't need to
-// know about that case at all, it's still just "serve search.html for anything under /search".
+// Same pattern for the search page: /search/{data} carries a finished search in the URL (see LinkCodec), and
+// /search/live/{jobId} is the temporary link of a background search. search.js reads both from the path.
 app.MapFallbackToFile("/search/{*path}", "search.html");
 
-// Same pattern for the explorer page: /explorer, /explorer/{setting}, /explorer/{setting}/{seed},
-// and /explorer/{setting}/{seed}/{hash} all serve the static explorer.html, which prefills
-// setting+seed (and, if a hash is present, the full dish/heat/tier/franchise setup + explored path
-// via GET /api/explorer/preload/{hash}) client-side (js/explorer.js) - everything else starts
-// blank each visit with no hash, same rationale as /search.
+// Same pattern for the explorer page: /explorer/{setting}/{seed} prefills those two, and a further {data} segment carries
+// the whole dish/heat/tier/franchise setup plus the explored path.
 app.MapFallbackToFile("/explorer/{*path}", "explorer.html");
 
 app.Run();

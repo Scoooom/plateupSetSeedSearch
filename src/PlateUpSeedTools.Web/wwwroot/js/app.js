@@ -785,22 +785,17 @@ form.addEventListener("submit", async (event) => {
 });
 
 copyLinkButton.addEventListener("click", async () => {
-  try {
-    await navigator.clipboard.writeText(window.location.href);
-    setStatus("Link copied to clipboard.", false);
-  } catch {
-    setStatus("Couldn't copy the link automatically - copy it from the address bar.", true);
-  }
+  setStatus(await copyShortLink(async () => location.pathname + location.search), false);
 });
 
 // This page has no dish/heat/card-path concept (layout-only), so the favorite it saves is just
-// setting+seed - explorerHash stays null, and Explorer already supports opening with no hash
+// setting+seed - explorerData stays null, and Explorer already supports opening with no hash
 // segment at all (just /explorer/<setting>/<seed>, defaults for everything else).
 saveFavoriteButton?.addEventListener("click", () => {
   window.PlateUpFavorites?.saveFavoriteSeed({
     setting: settingSelect.value,
     seed: seedInput.value.trim(),
-    explorerHash: null,
+    explorerData: null,
     dishName: null,
     subOptionChoice: null,
     heat: null,

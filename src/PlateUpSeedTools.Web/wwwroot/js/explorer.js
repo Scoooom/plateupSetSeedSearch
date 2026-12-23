@@ -669,44 +669,36 @@ function deleteCurrentBranch() {
 
 deleteBranchButton.addEventListener("click", deleteCurrentBranch);
 
-// Lazy by design: no /api/explorer/preload write happens until Copy Link or Save to Favorites is
-// actually clicked - exploring a tree and never sharing/saving it never touches the cache DB.
-// Idempotent per node: the hash is memoized on the tree node itself (node.shareHash) the first
-// time either button mints one, so re-clicking while still on the same node (no re-navigation)
-// reuses it instead of minting a new cache row every click.
-async function ensureShareHash(node) {
-  if (node.shareHash) {
-    return node.shareHash;
+// The URL segment carrying the current setup plus the path walked to this node (encoded server-side, nothing stored).
+// Memoized on the tree node.
+async function ensureLinkData(node) {
+  if (node.linkData) {
+    return node.linkData;
   }
 
   const preload = { ...currentSetupPayload(), path: pathToNode(node) };
-  delete preload.setting; // setting/seed travel as URL path segments, not part of the stored preload
+  delete preload.setting; // setting/seed are their own URL segments
   delete preload.seed;
 
-  const response = await fetch("/api/explorer/preload", {
+  const response = await fetch("/api/explorer/link", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(preload),
   });
-  const body = await response.json();
   if (!response.ok) {
-    setStatus(body.error ?? "Failed to create a shareable link.", true);
-    return null;
+    throw new Error("Failed to create a shareable link.");
   }
-  node.shareHash = body.hash;
-  return node.shareHash;
+  node.linkData = (await response.json()).data;
+  return node.linkData;
 }
 
 copyLinkButton.addEventListener("click", async () => {
   if (!currentNode || !currentNode.parent) return;
 
+  const node = currentNode;
+  const base = `/explorer/${encodeURIComponent(settingSelect.value)}/${encodeURIComponent(seedInput.value)}`;
   try {
-    const hash = await ensureShareHash(currentNode);
-    if (!hash) return;
-
-    const url = `${location.origin}/explorer/${encodeURIComponent(settingSelect.value)}/${encodeURIComponent(seedInput.value)}/${hash}`;
-    await navigator.clipboard.writeText(url);
-    setStatus(`Shareable link copied: ${url}`, false);
+    setStatus(await copyShortLink(async () => `${base}/${await ensureLinkData(node)}`), false);
   } catch {
     setStatus("Failed to reach the server.", true);
   }
@@ -716,12 +708,10 @@ saveFavoriteButton?.addEventListener("click", async () => {
   if (!currentNode || !currentNode.parent) return;
 
   try {
-    const hash = await ensureShareHash(currentNode);
-    if (!hash) return;
-
+    const data = await ensureLinkData(currentNode);
     window.PlateUpFavorites?.saveFavoriteSeed({
       ...currentSetupPayload(),
-      explorerHash: hash,
+      explorerData: data,
       originatingSearch: pendingOriginatingSearch,
     });
   } catch {
@@ -750,15 +740,11 @@ form.addEventListener("submit", async (event) => {
   await viewNode(rootNode, null);
 });
 
-// Hotlinking: /explorer/<setting>/<seed> prefills just those two fields (matching /preview's
-// pattern) - dish/heat/tier/franchise cards and the explored tree normally start blank, since a
-// mid-exploration path isn't meaningfully URL-shaped BY ITSELF. A fourth segment,
-// /explorer/<setting>/<seed>/<hash>, is the exception: a short opaque token (never the path/setup
-// data itself - see ExplorerPreload's doc comment) that resolves via GET /api/explorer/preload/
-// {hash} to a full setup + path, which applyPreload below replays.
+// Hotlinking: /explorer/<setting>/<seed> prefills just those two fields (matching /preview's pattern). A fourth segment,
+// /explorer/<setting>/<seed>/<data>, carries the dish/heat/tier/franchise setup and explored path, which applyPreload replays.
 function paramsFromPath() {
   const segments = window.location.pathname.split("/").filter(Boolean);
-  return { setting: segments[1] ?? null, seed: segments[2] ?? null, hash: segments[3] ?? null };
+  return { setting: segments[1] ?? null, seed: segments[2] ?? null, data: segments[3] ?? null };
 }
 
 // Prefills the setup fields from a resolved ExplorerPreload, then replays its path day-by-day
@@ -813,7 +799,7 @@ function buildExplorerExportPayload() {
 }
 
 // Restores setting/seed/setup from an imported/pasted blob, then replays its path - the same
-// three-call sequence loadInit uses for the hash-based Copy Link flow, just triggered by a pasted
+// three-call sequence loadInit uses for the Copy Link flow, just triggered by a pasted
 // string instead of a URL segment.
 async function importExplorerSettings(preload) {
   if (!preload || typeof preload !== "object" || !preload.setting || !preload.seed) {
@@ -829,7 +815,7 @@ async function importExplorerSettings(preload) {
 
 async function loadInit() {
   const settings = await fetchSettings();
-  const { setting: settingFromUrl, seed: seedFromUrl, hash } = paramsFromPath();
+  const { setting: settingFromUrl, seed: seedFromUrl, data } = paramsFromPath();
   populateSettingSelect(settingSelect, settings, settingFromUrl);
   if (seedFromUrl && !validateSeed(seedFromUrl)) {
     seedInput.value = seedFromUrl;
@@ -839,17 +825,17 @@ async function loadInit() {
   await loadCardPacks();
   updateCardPackLock(settingSelect, cardPackSelect);
 
-  if (hash) {
+  if (data) {
     try {
-      const response = await fetch(`/api/explorer/preload/${encodeURIComponent(hash)}`);
+      const response = await fetch(`/api/explorer/link/${encodeURIComponent(data)}`);
       if (!response.ok) {
-        setStatus("This shared Explorer link doesn't exist.", true);
+        setStatus("This Explorer link is broken or no longer works.", true);
         return;
       }
       await applyPreload(await response.json());
       // One-shot handoff from a Search match's "Open this path in Seed Explorer" link, if that's
       // how this page was reached - see favorites.js's stashOriginatingSearch/consumeOriginatingSearch.
-      pendingOriginatingSearch = window.PlateUpFavorites?.consumeOriginatingSearch(hash) ?? null;
+      pendingOriginatingSearch = window.PlateUpFavorites?.consumeOriginatingSearch(data) ?? null;
     } catch {
       setStatus("Failed to reach the server.", true);
     }

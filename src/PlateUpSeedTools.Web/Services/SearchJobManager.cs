@@ -31,19 +31,16 @@ public sealed class SearchJob
     public volatile bool MatchCapReached;
     public required CancellationTokenSource Cts { get; init; }
 
-    // The job's own original web-layer request, retained so it can self-persist a CachedSearchResult
-    // at terminal time (see SearchJobManager.FinalizeTerminalJobAsync) with no client round-trip -
-    // unlike the pre-existing lazy "Copy Link" flow (ShareSearchResult), which has the client resend
-    // its own payload specifically because the job never kept it before now.
+    // The job's own original web-layer request, kept so a background job can build its own results link.
     public required SearchStartRequest OriginalRequest { get; init; }
 
-    // Non-null only for a notify-enabled job (NotifyOnCompletion == true AND push is server-
-    // configured - see StartSearch) - minted eagerly at job creation so the client has a working
-    // link from the moment the job starts, not just after it finishes. Indexed in
-    // SearchJobManager._jobsByHash while the job is alive; the SAME hash is reused as the permanent
-    // ICacheStore<CachedSearchResult> key once the job reaches a terminal state, so the link keeps
-    // resolving forever afterward with zero new storage.
-    public string? ShareHash { get; init; }
+    // Where the visitor reached this site (the browser's Origin header), for shortening a full URL.
+    public string? SiteOrigin { get; init; }
+
+    // Filled once a background job finishes.
+    public FinishedSearchLink? FinishedLink { get; set; }
+
+    public bool PushSent { get; set; }
 
     // Null unless this job opted into notify-mode's heartbeat immunity + hard deadline - see
     // StartSearch/SweepAbandonedJobs/RunAsync.
@@ -102,18 +99,13 @@ public sealed class SearchJobManager
     private static readonly TimeSpan JobRetention = TimeSpan.FromMinutes(30);
 
     private readonly GameDataRepository _repo;
-    private readonly ICacheStore<CachedSearchResult> _cache;
+    private readonly ICacheStore<FinishedSearchLink> _links;
+    private readonly UrlShortener _shortener;
     private readonly PushNotificationSender _pushSender;
     private readonly ILogger<SearchJobManager> _logger;
     private readonly int _maxDegreeOfParallelismPerJob;
     private readonly SemaphoreSlim _slots;
     private readonly ConcurrentDictionary<string, SearchJob> _jobs = new();
-
-    // Hash -> job, for notify-enabled jobs only (see StartSearch) - lets a "live" link resolve
-    // while the job is still running. Removed in lockstep with _jobs eviction (EvictOldJobs); by
-    // then FinalizeTerminalJobAsync has already written the same hash into the permanent
-    // ICacheStore<CachedSearchResult>, so the link keeps resolving afterward via that path instead.
-    private readonly ConcurrentDictionary<string, SearchJob> _jobsByHash = new();
 
     public int MaxConcurrentSearchJobs { get; }
 
@@ -126,12 +118,14 @@ public sealed class SearchJobManager
     public SearchJobManager(
         GameDataRepository repo,
         IConfiguration configuration,
-        ICacheStore<CachedSearchResult> cache,
+        ICacheStore<FinishedSearchLink> links,
+        UrlShortener shortener,
         PushNotificationSender pushSender,
         ILogger<SearchJobManager> logger)
     {
         _repo = repo;
-        _cache = cache;
+        _links = links;
+        _shortener = shortener;
         _pushSender = pushSender;
         _logger = logger;
         MaxConcurrentSearchJobs = configuration.GetValue<int?>("Search:MaxConcurrentJobs")
@@ -141,7 +135,7 @@ public sealed class SearchJobManager
         MaxJobDuration = TimeSpan.FromSeconds(configuration.GetValue<int?>("Search:MaxJobDurationSeconds") ?? 7200);
     }
 
-    public SearchJob StartSearch(SeedSearchRequest request, long matchCap, SearchStartRequest originalRequest)
+    public SearchJob StartSearch(SeedSearchRequest request, long matchCap, SearchStartRequest originalRequest, string? siteOrigin)
     {
         EvictOldJobs();
 
@@ -149,7 +143,7 @@ public sealed class SearchJobManager
         // server has WebPush:* configured - defense in depth against a stale/bypassed client
         // silently getting heartbeat immunity with no way to ever be notified (see
         // PushNotificationSender.IsConfigured). Checked here (not just client-side) because this
-        // is also what gates minting ShareHash/DeadlineUtc below.
+        // is also what gates DeadlineUtc and the results link.
         var notifyEnabled = originalRequest.NotifyOnCompletion == true && _pushSender.IsConfigured;
 
         var job = new SearchJob
@@ -160,7 +154,7 @@ public sealed class SearchJobManager
             Cts = new CancellationTokenSource(),
             OriginalRequest = originalRequest,
             NotifyOnCompletion = notifyEnabled,
-            ShareHash = notifyEnabled ? ShareHash.Generate() : null,
+            SiteOrigin = siteOrigin,
             DeadlineUtc = notifyEnabled ? DateTimeOffset.UtcNow + MaxJobDuration : null,
         };
         // Baseline the heartbeat at creation, not just on first poll - otherwise a sweep tick that
@@ -168,9 +162,8 @@ public sealed class SearchJobManager
         // (default DateTimeOffset) and immediately cancel a job nobody has abandoned yet.
         job.Touch();
         _jobs[job.Id] = job;
-        if (job.ShareHash is not null)
+        if (notifyEnabled)
         {
-            _jobsByHash[job.ShareHash] = job;
             job.Cts.CancelAfter(MaxJobDuration);
         }
 
@@ -186,8 +179,6 @@ public sealed class SearchJobManager
     }
 
     public bool TryGetJob(string id, out SearchJob job) => _jobs.TryGetValue(id, out job!);
-
-    public bool TryGetJobByHash(string hash, out SearchJob job) => _jobsByHash.TryGetValue(hash, out job!);
 
     public bool TryCancel(string id)
     {
@@ -308,46 +299,36 @@ public sealed class SearchJobManager
     }
 
     /// <summary>
-    /// Runs a notify-enabled job's two terminal side effects - persisting a permanent shareable
-    /// snapshot and sending the completion push - once it reaches any terminal state. A no-op for a
-    /// regular (non-notify) job (ShareHash is null). Each side effect is independently best-effort:
-    /// a cache or push failure is logged and swallowed, never allowed to affect the job's own
-    /// already-set terminal Status.
+    /// A notify-enabled job's terminal side effects: build the link carrying its results, shorten it, leave a temporary record
+    /// for the /search/live/ link, and send the completion push. A no-op for a regular job. Best-effort: a failure is logged
+    /// and never affects the job's status.
     /// </summary>
     private async Task FinalizeTerminalJobAsync(SearchJob job)
     {
-        if (job.ShareHash is null)
+        // An error run has nothing to link to; it expires with the job itself.
+        if (!job.NotifyOnCompletion || job.Status is not (SearchJobStatus.Completed or SearchJobStatus.Cancelled))
         {
             return;
         }
 
         try
         {
-            // Not Error: CachedSearchResult has no field to represent a failure, and an error run
-            // has nothing useful to show - it's left to expire via the live-job eviction below
-            // instead (same ~30 minutes a regular job's failure already gets).
-            if (job.Status is SearchJobStatus.Completed or SearchJobStatus.Cancelled)
-            {
-                var cached = new CachedSearchResult(
-                    job.OriginalRequest,
-                    SearchResultProjection.WithEquivalents(job),
-                    job.TotalToCheck,
-                    job.CheckedCount,
-                    job.MatchCapReached,
-                    job.TimedOut);
-                await _cache.SetAsync(job.ShareHash, cached);
-            }
+            var path = LinkCodec.SearchPath(
+                job.OriginalRequest, SearchResultProjection.WithEquivalents(job), job.TotalToCheck, job.CheckedCount,
+                job.MatchCapReached, job.TimedOut);
+            var shortUrl = job.SiteOrigin is { } origin ? await _shortener.ShortenAsync(origin + path) : null;
+            job.FinishedLink = new FinishedSearchLink(shortUrl ?? path);
+            await _links.SetAsync(job.Id, job.FinishedLink);
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Failed to persist the shareable result for search job {JobId}.", job.Id);
+            _logger.LogWarning(ex, "Failed to make the link for search job {JobId}.", job.Id);
         }
 
-        // Completed covers both a real finish and a TimedOut partial finish - not Cancelled (the
-        // user explicitly stopped it; they're presumably still there, a push would be noise) and not
-        // Error (nothing useful to report).
+        // Not for Cancelled: the user stopped it themselves and is presumably still there.
         if (job.Status == SearchJobStatus.Completed && job.PushSubscription is { } subscription)
         {
+            job.PushSent = true;
             await SendCompletionPushAsync(job, subscription);
         }
     }
@@ -361,7 +342,7 @@ public sealed class SearchJobManager
         try
         {
             await _pushSender.SendCompletionPushAsync(
-                job.Id, subscription, "Seed search finished", body, $"/search/cached#{job.ShareHash}", CancellationToken.None);
+                job.Id, subscription, "Seed search finished", body, job.FinishedLink?.Url ?? $"/search/live/{job.Id}", CancellationToken.None);
         }
         catch (Exception ex)
         {
@@ -389,8 +370,10 @@ public sealed class SearchJobManager
 
         job.PushSubscription = subscription;
 
-        if (job.Status == SearchJobStatus.Completed)
+        // FinishedLink means the finalizer is past (or about to pass) its own send; don't send twice.
+        if (job.Status == SearchJobStatus.Completed && job.FinishedLink is not null && !job.PushSent)
         {
+            job.PushSent = true;
             _ = Task.Run(() => SendCompletionPushAsync(job, subscription));
         }
 
@@ -405,10 +388,6 @@ public sealed class SearchJobManager
             if (job.FinishedAt is { } finishedAt && finishedAt < cutoff)
             {
                 _jobs.TryRemove(id, out _);
-                if (job.ShareHash is not null)
-                {
-                    _jobsByHash.TryRemove(job.ShareHash, out _);
-                }
             }
         }
     }

@@ -7,7 +7,7 @@ namespace PlateUpSeedTools.Web.Services;
 /// match list. During the run job.Equivalents is empty, so this is a no-op passthrough; once the
 /// search completes each representative match gains the other seed strings that resolve to the
 /// same game. Extracted from SearchEndpoints (which still uses it for GetStatus/ShareSearchResult)
-/// so SearchJobManager can also use it when self-persisting a terminal job's CachedSearchResult -
+/// so SearchJobManager can also use it when building a finished background job's link -
 /// Services must not depend on Endpoints, hence the move rather than a cross-reference.
 /// </summary>
 public static class SearchResultProjection

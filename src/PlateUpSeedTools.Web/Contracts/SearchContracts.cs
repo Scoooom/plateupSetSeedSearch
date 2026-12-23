@@ -50,8 +50,8 @@ public sealed record SearchStartRequest(
     string? AchievementPreset = null,
     // Opts into: heartbeat-abandonment immunity (see SearchJobHeartbeatMonitor/
     // SearchJobManager.SweepAbandonedJobs), a hard wall-clock deadline instead
-    // (Search:MaxJobDurationSeconds, default 2h), an eagerly-minted ShareHash so the job has a
-    // live/cached link from the moment it starts, and a Web Push notification on completion. Only
+    // (Search:MaxJobDurationSeconds, default 2h), a /search/live/ link while it runs, a short link
+    // made for its results when it finishes, and a Web Push notification on completion. Only
     // takes effect if the client actually attached a push subscription AND the server has
     // WebPush:* configured - see SearchJobManager.StartSearch.
     bool? NotifyOnCompletion = null,
@@ -61,12 +61,7 @@ public sealed record SearchStartRequest(
     // field existed used. Stored inside shared/saved results with the rest of the request, so a link knows which season it was for.
     string? Season = null);
 
-/// <summary>
-/// ShareHash is non-null only for a notify-enabled job - see SearchJobManager.StartSearch. Lets the
-/// client surface a working link immediately rather than waiting for completion (see the existing,
-/// still-separate lazy "Copy Link" flow for a job that didn't opt into notify).
-/// </summary>
-public sealed record SearchStartResponse(string JobId, long TotalToCheck, string SpaceSize, string? ShareHash = null);
+public sealed record SearchStartResponse(string JobId, long TotalToCheck, string SpaceSize);
 
 /// <summary>
 /// One matched seed. <see cref="OtFriendly"/> is computed for every match regardless of whether the
@@ -213,43 +208,37 @@ public sealed record CardPathDto(IReadOnlyList<CardPathEntryDto> Days);
 public sealed record SearchPathResponse(IReadOnlyList<CardPathDto> Paths);
 
 /// <summary>
-/// A shareable snapshot of one completed search - everything needed to reproduce the results page
-/// from just a hash, without a live SearchJob (which is evicted ~30 min after finishing). Stored in
-/// ICacheStore&lt;CachedSearchResult&gt; permanently (no expiry - see SearchEndpoints' POST
-/// /api/search/{jobId}/share and GET /api/search/cached/{hash}).
+/// Everything a search link carries (see LinkCodec.SearchPath). Matches is null when they didn't fit, in which case
+/// opening the link runs the search again.
 /// </summary>
-public sealed record CachedSearchResult(
+public sealed record SearchLinkData(
     SearchStartRequest Request,
-    IReadOnlyList<SearchMatchDto> Matches,
+    IReadOnlyList<SearchMatchDto>? Matches,
     long TotalToCheck,
     long CheckedCount,
     bool MatchCapReached,
-    bool TimedOut = false);
-
-public sealed record ShareSearchResultResponse(string Hash);
-
-/// <summary>
-/// A user-initiated personal save of one completed search's results - distinct from
-/// CachedSearchResult above, which is the permanent, no-expiry "Copy Link" share snapshot. This
-/// type is field-identical by design but stored in its own ICacheStore&lt;SavedSearchResult&gt;/
-/// cache_SavedSearchResult table, swept after ~7 days by SavedSearchExpiryMonitor. Any completed
-/// search can be saved this way (not just notify-enabled/background ones) - see SearchEndpoints'
-/// POST /api/search/{jobId}/save, POST /api/search/save-from-cached/{hash}, and
-/// GET /api/search/saved/{hash}. The nickname a user gives a saved search lives only in their
-/// browser's localStorage (wwwroot/js/favorites.js) - never sent to or stored on the server.
-/// </summary>
-public sealed record SavedSearchResult(
-    SearchStartRequest Request,
-    IReadOnlyList<SearchMatchDto> Matches,
-    long TotalToCheck,
-    long CheckedCount,
-    bool MatchCapReached,
-    bool TimedOut = false);
+    bool TimedOut = false,
+    int MatchCount = 0);
 
 /// <summary>
-/// Resolves a shareable hash to whichever of the two places it could point at still exists - a
-/// permanent cached snapshot (Kind "cached", any job this age) or a still-running/just-finished
-/// in-memory job (Kind "live", only exists for a notify-enabled job - see
-/// SearchJobManager.TryGetJobByHash). See SearchEndpoints.GetSearchLink.
+/// The temporary record a finished background search leaves behind, so its /search/live/ link can move on. Url is the short
+/// link; only if shortening failed is it the long path.
 /// </summary>
-public sealed record SearchLinkResponse(string Kind, string? JobId, SearchStartRequest? Request, CachedSearchResult? Cached);
+public sealed record FinishedSearchLink(string Url);
+
+/// <summary>A cached is.gd link, stored under a hash of the long URL - see UrlShortener.</summary>
+public sealed record ShortLink(string Url);
+
+public sealed record ShortenRequest(string Path);
+
+/// <summary>ShortUrl is null if is.gd couldn't make one; the page then copies the full link.</summary>
+public sealed record ShortenResponse(string? ShortUrl);
+
+/// <summary>
+/// What /search/live/{jobId} points at: Kind "live" while the job is in memory and unfinished, "done" (with Path) once a
+/// link for its results exists.
+/// </summary>
+public sealed record LiveSearchResponse(string Kind, SearchStartRequest? Request, string? Url);
+
+/// <summary>Url is a path on this site, or - for a finished background search, which makes its own - already a short link.</summary>
+public sealed record ShareSearchResultResponse(string Url);

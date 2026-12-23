@@ -41,11 +41,8 @@ public static class SearchEndpoints
         app.MapPost("/api/search/{jobId}/cancel", CancelSearch);
         app.MapPost("/api/search/path", GetSearchPath);
         app.MapPost("/api/search/{jobId}/share", ShareSearchResult);
-        app.MapGet("/api/search/cached/{hash}", GetCachedSearchResult);
-        app.MapGet("/api/search/link/{hash}", GetSearchLink);
-        app.MapPost("/api/search/{jobId}/save", SaveSearchResultByJob);
-        app.MapPost("/api/search/save-from-cached/{hash}", SaveSearchResultFromCached);
-        app.MapGet("/api/search/saved/{hash}", GetSavedSearchResult);
+        app.MapGet("/api/search/data/{data}", GetSearchData);
+        app.MapGet("/api/search/live/{jobId}", GetLiveSearch);
         app.MapPost("/api/search/{jobId}/push-subscription", RegisterPushSubscription);
     }
 
@@ -292,7 +289,7 @@ public static class SearchEndpoints
         return true;
     }
 
-    private static IResult StartSearch(SearchStartRequest request, GameDataRepository repo, SearchJobManager jobs)
+    private static IResult StartSearch(SearchStartRequest request, HttpContext http, GameDataRepository repo, SearchJobManager jobs)
     {
         if (!repo.ListSettings().Any(s => s.Slug == request.Setting))
         {
@@ -470,9 +467,9 @@ public static class SearchEndpoints
             matchCap = DefaultMatchCap;
         }
 
-        var job = jobs.StartSearch(searchRequest, matchCap, request);
+        var job = jobs.StartSearch(searchRequest, matchCap, request, http.Request.Headers.Origin.FirstOrDefault());
 
-        return Results.Accepted($"/api/search/{job.Id}", new SearchStartResponse(job.Id, totalToCheck, spaceSize.ToString(), job.ShareHash));
+        return Results.Accepted($"/api/search/{job.Id}", new SearchStartResponse(job.Id, totalToCheck, spaceSize.ToString()));
     }
 
     private static IResult GetStatus(string jobId, SearchJobManager jobs)
@@ -607,123 +604,49 @@ public static class SearchEndpoints
         jobs.TryCancel(jobId) ? Results.Ok() : Results.NotFound(new { error = $"Unknown search job '{jobId}'." });
 
     /// <summary>
-    /// Creates a shareable snapshot of a completed search under a fresh random hash - lazy by
-    /// design, nothing is written to the cache DB until this is explicitly called (the "Copy Link"
-    /// button, not something that fires automatically when a search finishes). The request body is
-    /// the client's own form payload resent as-is (SearchJob doesn't retain it server-side today,
-    /// and adding that just for this one-off action isn't worth it - see SearchContracts.cs's
-    /// CachedSearchResult doc comment).
+    /// The link for a search's results, which carries them itself. The request body is the client's own form payload resent
+    /// as-is. A background search that hasn't finished gets its temporary /search/live/ link instead.
     /// </summary>
     private static async Task<IResult> ShareSearchResult(
-        string jobId, SearchStartRequest request, SearchJobManager jobs, ICacheStore<CachedSearchResult> cache)
+        string jobId, SearchStartRequest request, SearchJobManager jobs, ICacheStore<FinishedSearchLink> links)
     {
+        // Set once a background search finishes - it outlives the job itself.
+        if (await links.GetAsync(jobId) is { } finished)
+        {
+            return Results.Ok(new ShareSearchResultResponse(finished.Url));
+        }
+
         if (!jobs.TryGetJob(jobId, out var job))
         {
             return Results.NotFound(new { error = $"Unknown search job '{jobId}'." });
         }
 
-        if (job.Status != SearchJobStatus.Completed)
+        if (job.Status == SearchJobStatus.Completed)
         {
-            return Results.BadRequest(new { error = "Only a completed search can be shared." });
+            return Results.Ok(new ShareSearchResultResponse(LinkCodec.SearchPath(
+                request, SearchResultProjection.WithEquivalents(job), job.TotalToCheck, job.CheckedCount, job.MatchCapReached, job.TimedOut)));
         }
 
-        // Reuses the job's own eagerly-minted hash if it has one (a notify-enabled job - see
-        // SearchJobManager.StartSearch) instead of minting a second valid link for the same job.
-        var hash = job.ShareHash ?? ShareHash.Generate();
-        var cached = new CachedSearchResult(request, SearchResultProjection.WithEquivalents(job), job.TotalToCheck, job.CheckedCount, job.MatchCapReached, job.TimedOut);
-        await cache.SetAsync(hash, cached);
-
-        return Results.Ok(new ShareSearchResultResponse(hash));
+        return job.NotifyOnCompletion
+            ? Results.Ok(new ShareSearchResultResponse($"/search/live/{job.Id}"))
+            : Results.BadRequest(new { error = "Only a completed search can be shared." });
     }
 
-    private static async Task<IResult> GetCachedSearchResult(string hash, ICacheStore<CachedSearchResult> cache)
-    {
-        var cached = await cache.GetAsync(hash);
-        return cached is null
-            ? Results.NotFound(new { error = "This shared search result has expired or doesn't exist." })
-            : Results.Ok(cached);
-    }
+    private static IResult GetSearchData(string data) =>
+        LinkCodec.Decode<SearchLinkData>(data) is { Request: not null } link
+            ? Results.Ok(link)
+            : Results.NotFound(new { error = "This search link is broken or no longer works." });
 
-    /// <summary>
-    /// Resolves a hash to whichever of the two places it could still point at - checked in this
-    /// order: a permanent cached snapshot first (works for any job's age, including long after the
-    /// live SearchJob itself has been evicted), then a still-running/just-finished in-memory
-    /// notify-enabled job (see SearchJobManager.TryGetJobByHash - only notify jobs are ever indexed
-    /// by hash at all). Sits alongside, not in place of, the pre-existing GET /api/search/cached/{hash}
-    /// (kept for backward compatibility) - this is what search.js's loadCachedResult-equivalent
-    /// actually calls now, since a notify job's link needs to resolve BOTH ways over its lifetime.
-    /// </summary>
-    private static async Task<IResult> GetSearchLink(string hash, SearchJobManager jobs, ICacheStore<CachedSearchResult> cache)
+    private static async Task<IResult> GetLiveSearch(string jobId, SearchJobManager jobs, ICacheStore<FinishedSearchLink> links)
     {
-        var cached = await cache.GetAsync(hash);
-        if (cached is not null)
+        if (await links.GetAsync(jobId) is { } finished)
         {
-            return Results.Ok(new SearchLinkResponse("cached", null, null, cached));
+            return Results.Ok(new LiveSearchResponse("done", null, finished.Url));
         }
 
-        if (jobs.TryGetJobByHash(hash, out var job))
-        {
-            return Results.Ok(new SearchLinkResponse("live", job.Id, job.OriginalRequest, null));
-        }
-
-        return Results.NotFound(new { error = "This shared search result has expired or doesn't exist." });
-    }
-
-    /// <summary>
-    /// Personal "save this search" action - distinct from ShareSearchResult above, which writes to
-    /// the permanent cache. Any completed job can be saved this way (unlike the permanent cache,
-    /// which notify-enabled jobs also write to automatically - this is always an explicit user
-    /// action). Always mints a fresh hash rather than reusing job.ShareHash, so the same hash string
-    /// never resolves to two different lifetimes depending which cache table is queried.
-    /// </summary>
-    private static async Task<IResult> SaveSearchResultByJob(
-        string jobId, SearchStartRequest request, SearchJobManager jobs, ICacheStore<SavedSearchResult> savedCache)
-    {
-        if (!jobs.TryGetJob(jobId, out var job))
-        {
-            return Results.NotFound(new { error = $"Unknown search job '{jobId}'." });
-        }
-
-        if (job.Status != SearchJobStatus.Completed)
-        {
-            return Results.BadRequest(new { error = "Only a completed search can be saved." });
-        }
-
-        var hash = ShareHash.Generate();
-        var saved = new SavedSearchResult(request, SearchResultProjection.WithEquivalents(job), job.TotalToCheck, job.CheckedCount, job.MatchCapReached, job.TimedOut);
-        await savedCache.SetAsync(hash, saved);
-
-        return Results.Ok(new ShareSearchResultResponse(hash));
-    }
-
-    /// <summary>
-    /// Saves a search that's only reachable via an already-permanent cached/shared hash (e.g. a
-    /// notify-completion push link opened after the originating SearchJob was evicted) - there's no
-    /// jobId in scope client-side for this case, so it copies straight from the permanent cache
-    /// instead of resending a live job's request body.
-    /// </summary>
-    private static async Task<IResult> SaveSearchResultFromCached(
-        string hash, ICacheStore<CachedSearchResult> permanentCache, ICacheStore<SavedSearchResult> savedCache)
-    {
-        var cached = await permanentCache.GetAsync(hash);
-        if (cached is null)
-        {
-            return Results.NotFound(new { error = "This shared search result has expired or doesn't exist." });
-        }
-
-        var newHash = ShareHash.Generate();
-        var saved = new SavedSearchResult(cached.Request, cached.Matches, cached.TotalToCheck, cached.CheckedCount, cached.MatchCapReached, cached.TimedOut);
-        await savedCache.SetAsync(newHash, saved);
-
-        return Results.Ok(new ShareSearchResultResponse(newHash));
-    }
-
-    private static async Task<IResult> GetSavedSearchResult(string hash, ICacheStore<SavedSearchResult> savedCache)
-    {
-        var saved = await savedCache.GetAsync(hash);
-        return saved is null
-            ? Results.NotFound(new { error = "This saved search has expired (saved searches are kept for 7 days) or doesn't exist." })
-            : Results.Ok(saved);
+        return jobs.TryGetJob(jobId, out var job)
+            ? Results.Ok(new LiveSearchResponse("live", job.OriginalRequest, null))
+            : Results.NotFound(new { error = "That search is no longer available on the server." });
     }
 
     private static IResult RegisterPushSubscription(string jobId, PushSubscriptionDto subscription, SearchJobManager jobs) =>

@@ -54,11 +54,8 @@ public sealed record ExplorerDayResponse(
     int ActivePackCount = 1);
 
 /// <summary>
-/// A shareable "arrive here already set up and walked to this point" snapshot for the Explorer -
-/// setup fields plus a committed path, stored under a random hash rather than encoded in the URL
-/// (same "Copy Link" pattern as CachedSearchResult; see the "hash, not an encoded blob" rationale
-/// on that type). Used both when Search's path-preview dialog links into the Explorer, and by the
-/// Explorer's own "Copy Link" button sharing whatever's currently been explored.
+/// A shareable "arrive here already set up and walked to this point" state for the Explorer - setup fields plus a committed
+/// path, carried in the URL itself (see LinkCodec). Used by Search's path-preview dialog and the Explorer's "Copy Link".
 /// </summary>
 public sealed record ExplorerPreload(
     string DishName,
@@ -69,4 +66,4 @@ public sealed record ExplorerPreload(
     string? CardPack,
     List<ExplorerPathEntryDto> Path);
 
-public sealed record SaveExplorerPreloadResponse(string Hash);
+public sealed record ExplorerLinkResponse(string Data);
